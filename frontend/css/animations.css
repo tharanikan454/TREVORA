@@ -1,0 +1,1 @@
+@keyframes trevora-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.trevora-enter{animation:trevora-enter var(--trevora-motion) both}

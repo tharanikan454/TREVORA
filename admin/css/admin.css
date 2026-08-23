@@ -1,0 +1,3 @@
+@import url("../../assets/css/app.css?v=4.2.0");
+@import url("../../frontend/css/variables.css");
+.admin-module-entry{min-height:100dvh;background:var(--trevora-navy);color:#fff}

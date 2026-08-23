@@ -1,0 +1,1 @@
+(() => {'use strict';window.TREVORA=window.TREVORA||{modules:new Map(),version:'4.2.0'};window.TREVORA.open=(page,params={})=>{const query=new URLSearchParams({page,...params});location.href='../../index.php?'+query;};})();

@@ -1,0 +1,7 @@
+/uploads/*/*
+!/uploads/*/.gitkeep
+*.log
+/.env*
+!/.env.example
+.DS_Store
+Thumbs.db

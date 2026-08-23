@@ -1,0 +1,1 @@
+.standalone-error{min-height:100dvh;display:grid;place-items:center;padding:24px}.error-card{width:min(520px,100%);padding:36px;text-align:center}.error-card img{width:86px;height:86px;object-fit:contain}.error-card h1{font-size:clamp(2rem,8vw,4rem);margin:12px 0}.error-card p{color:var(--muted);margin-bottom:24px}
