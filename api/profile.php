@@ -60,15 +60,26 @@ try {
     }
 
     if ($action === 'deactivate' || $action === 'delete_account') {
+        if ((string)$sessionUser['role'] === 'admin') json_response(['error' => 'Administrator accounts cannot disable themselves. Create a protected administrator transfer workflow first.'], 403);
         $password = (string)($data['password'] ?? '');
         if (!password_verify($password, (string)$current['password_hash'])) json_response(['error' => 'Password confirmation is incorrect.'], 422);
-        $newStatus = 'suspended';
+        $newStatus = $action === 'delete_account' ? 'deactivated' : 'suspended';
         $profile = json_decode((string)$current['profile_json'], true);
         if (!is_array($profile)) $profile = [];
         $profile['accountAction'] = $action;
         $profile['accountActionAt'] = date(DATE_ATOM);
+        $pdo->beginTransaction();
+        $assetStatement = $pdo->prepare("SELECT id,path FROM upload_assets WHERE user_id=? AND status='active' FOR UPDATE");
+        $assetStatement->execute([$userId]);
+        foreach ($assetStatement->fetchAll() as $asset) {
+            if (!quarantine_asset_file((string)$asset['path'])) throw new RuntimeException('Account media could not be secured.');
+        }
+        $pdo->prepare("UPDATE listings SET status='hidden' WHERE user_id=? AND status='active'")->execute([$userId]);
+        $pdo->prepare("UPDATE upload_assets SET status='quarantined' WHERE user_id=? AND status='active'")->execute([$userId]);
         $statement = $pdo->prepare('UPDATE users SET status = ?, profile_json = ? WHERE id = ?');
         $statement->execute([$newStatus, json_encode($profile, JSON_UNESCAPED_UNICODE), $userId]);
+        log_activity($pdo, $userId, 'security', $action === 'delete_account' ? 'Requested account deletion.' : 'Deactivated account access.', 'profile');
+        $pdo->commit();
         $_SESSION = [];
         session_destroy();
         json_response(['success' => true, 'signedOut' => true]);
@@ -81,12 +92,28 @@ try {
     $phone = trim((string)($data['phone'] ?? ($current['phone'] ?? '')));
     if ($name === '') json_response(['error' => 'Full name is required.'], 422);
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) json_response(['error' => 'Enter a valid email address.'], 422);
+    if (mb_strlen($name)>160 || mb_strlen($email)>190 || mb_strlen($phone)>40) json_response(['error' => 'One or more profile fields are too long.'], 422);
+    $pdo->beginTransaction();
+    $lockStatement = $pdo->prepare('SELECT * FROM users WHERE id=? LIMIT 1 FOR UPDATE');
+    $lockStatement->execute([$userId]);
+    $current = $lockStatement->fetch();
+    if (!$current) { $pdo->rollBack(); json_response(['error' => 'Profile was not found.'], 404); }
     $emailCheck = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1');
     $emailCheck->execute([$email, $userId]);
     if ($emailCheck->fetch()) json_response(['error' => 'That email address is already used by another account.'], 409);
 
     $existingProfile = json_decode((string)$current['profile_json'], true);
     if (!is_array($existingProfile)) $existingProfile = [];
+    $oldPhoto = trim((string)($existingProfile['photo'] ?? ''));
+    $newPhoto = array_key_exists('photo', $data) ? trim((string)$data['photo']) : $oldPhoto;
+    $photoAssetId = max(0, (int)($data['photoAssetId'] ?? 0));
+    if ($newPhoto !== $oldPhoto && $newPhoto !== '') {
+        if ($photoAssetId <= 0) json_response(['error' => 'The selected profile photo is missing its verified upload reference.'], 422);
+        $assetStatement = $pdo->prepare("SELECT id,path,category FROM upload_assets WHERE id=? AND user_id=? AND status='active' AND related_type IS NULL LIMIT 1 FOR UPDATE");
+        $assetStatement->execute([$photoAssetId,$userId]);
+        $asset = $assetStatement->fetch();
+        if (!$asset || (string)$asset['path'] !== $newPhoto || (string)$asset['category'] !== 'profiles') json_response(['error' => 'The selected profile upload is not available.'], 422);
+    }
     $allowedFields = ['university','faculty','department','semester','studentId','dateOfBirth','address','bio','skills','photo','companyName','designation','industry','website','companyLogo','phoneVisible','emailVisible','profileVisible','activityVisible'];
     foreach ($allowedFields as $field) {
         if (array_key_exists($field, $data)) $existingProfile[$field] = $data[$field];
@@ -94,7 +121,20 @@ try {
     $existingProfile['name'] = $name;
     $statement = $pdo->prepare('UPDATE users SET full_name = ?, email = ?, phone = ?, profile_json = ? WHERE id = ?');
     $statement->execute([$name, $email, $phone !== '' ? $phone : null, json_encode($existingProfile, JSON_UNESCAPED_UNICODE), $userId]);
+    if ($newPhoto !== $oldPhoto) {
+        if ($oldPhoto !== '') {
+            $oldAsset=$pdo->prepare("SELECT path FROM upload_assets WHERE user_id=? AND path=? AND related_type='profile' FOR UPDATE");$oldAsset->execute([$userId,$oldPhoto]);$oldAssetRow=$oldAsset->fetch();
+            if($oldAssetRow&&!quarantine_asset_file((string)$oldAssetRow['path']))throw new RuntimeException('Previous profile media could not be secured.');
+            $pdo->prepare("UPDATE upload_assets SET status='deleted' WHERE user_id=? AND path=? AND related_type='profile'")->execute([$userId,$oldPhoto]);
+        }
+        if ($photoAssetId > 0) {
+            $attach=$pdo->prepare("UPDATE upload_assets SET related_type='profile',related_id=? WHERE id=? AND user_id=? AND status='active' AND related_type IS NULL");
+            $attach->execute([(string)$userId,$photoAssetId,$userId]);
+            if($attach->rowCount()!==1)throw new RuntimeException('Profile upload attachment changed before it could be saved.');
+        }
+    }
     log_activity($pdo, $userId, 'profile', 'Updated profile information.', 'profile');
+    $pdo->commit();
 
     $freshStatement = $pdo->prepare('SELECT * FROM users WHERE id = ?');
     $freshStatement->execute([$userId]);
@@ -104,6 +144,7 @@ try {
     $_SESSION['profile_photo'] = (string)($_SESSION['user']['profile']['photo'] ?? '');
     json_response(['success' => true, 'profile' => $_SESSION['user']]);
 } catch (Throwable $error) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     error_log((string)$error);
     json_response(['error' => 'Profile request could not be completed. Please try again.'], 500);
 }

@@ -15,7 +15,7 @@ if ((session_user()['role'] ?? '') !== 'admin' && !$allowSignIn) {
 }
 if ($maintenanceMode):
 ?>
-<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07182c"><title>TREVORA | Scheduled Maintenance</title><link rel="icon" href="assets/images/trevora-logo-transparent.png" type="image/png"><link rel="stylesheet" href="assets/css/app.css?v=4.2.0"></head><body><main class="maintenance-screen"><section class="maintenance-card glass"><img src="assets/images/trevora-logo-transparent.png" alt="TREVORA logo"><span class="eyebrow">PLATFORM MAINTENANCE</span><h1>We’ll be back shortly.</h1><p>TREVORA is receiving a planned platform update. Your account and community data remain protected.</p><div class="maintenance-pulse"><span></span>Maintenance in progress</div><a class="button secondary" href="index.php?signin=1">Sign in</a></section></main></body></html>
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07182c"><title>TREVORA | Scheduled Maintenance</title><link rel="icon" href="assets/images/trevora-logo-transparent.png" type="image/png"><link rel="stylesheet" href="assets/css/app.css?v=4.6.0"></head><body><main class="maintenance-screen"><section class="maintenance-card glass"><img src="assets/images/trevora-logo-transparent.png" alt="TREVORA logo"><span class="eyebrow">PLATFORM MAINTENANCE</span><h1>We’ll be back shortly.</h1><p>TREVORA is receiving a planned platform update. Your account and community data remain protected.</p><div class="maintenance-pulse"><span></span>Maintenance in progress</div><a class="button secondary" href="index.php?signin=1">Sign in</a></section></main></body></html>
 <?php
 exit;
 endif;
@@ -30,7 +30,7 @@ endif;
   <meta name="csrf-token" content="<?= $csrf ?>">
   <title>TREVORA | University Ecosystem</title>
   <link rel="icon" href="assets/images/trevora-logo-transparent.png" type="image/png">
-  <link rel="stylesheet" href="assets/css/app.css?v=4.2.0">
+  <link rel="stylesheet" href="assets/css/app.css?v=4.6.0">
 </head>
 <body>
   <div class="ambient ambient-one" aria-hidden="true"></div>
@@ -104,9 +104,10 @@ endif;
         <button id="mobileMenu" class="icon-button mobile-only" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
         <div class="top-context"><span>University Ecosystem</span><strong id="topPageTitle">Home</strong></div>
         <div class="top-actions">
-          <button id="createBtn" class="button primary compact" type="button" aria-label="Upload or create"><span data-icon="circle-plus"></span><span class="desktop-label">Create</span></button>
-          <button class="icon-button badge-wrap" data-nav="messages" type="button" aria-label="Messages" title="Messages"><span data-icon="message-circle"></span><span id="messageBadge" class="badge">2</span></button>
+          <button id="createBtn" class="button primary compact create-cta" type="button" aria-label="Upload or create"><span data-icon="circle-plus"></span><span class="desktop-label">Create</span></button>
+          <button class="icon-button badge-wrap" data-nav="messages" type="button" aria-label="Messages" title="Messages"><span data-icon="message-circle"></span><span id="messageBadge" class="badge hidden">0</span></button>
           <button class="icon-button badge-wrap" data-action="open-notifications" type="button" aria-label="Notifications" title="Notifications"><span data-icon="bell"></span><span id="notificationBadge" class="badge">0</span></button>
+          <button id="themeShortcut" class="icon-button theme-shortcut" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Switch to light mode"><span data-icon="sun"></span></button>
           <button id="profileMenu" class="profile-chip" data-action="open-profile" type="button" aria-label="Open profile"><span id="avatar" class="avatar">T</span><span class="profile-names"><strong id="topName">TREVORA User</strong><small id="topRole">Student</small></span><span data-icon="chevron-down"></span></button>
         </div>
       </header>
@@ -117,6 +118,6 @@ endif;
 
   <div id="modalRoot"></div>
   <div id="toastRoot" class="toast-root" aria-live="polite"></div>
-  <script src="assets/js/app.js?v=4.2.0" defer></script>
+  <script src="assets/js/app.js?v=4.6.0" defer></script>
 </body>
 </html>

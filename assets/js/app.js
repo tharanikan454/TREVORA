@@ -4,7 +4,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   let csrf = $('meta[name="csrf-token"]')?.content || '';
-  const endpoints = { auth: 'api/auth.php', notices: 'api/notices.php', state: 'api/state.php', listings: 'api/listings.php', upload: 'api/upload.php', support: 'api/support.php', profile: 'api/profile.php', notifications: 'api/notifications.php', admin: 'api/admin.php' };
+  const endpoints = { auth: 'api/auth.php', notices: 'api/notices.php', state: 'api/state.php', listings: 'api/listings.php', upload: 'api/upload.php', support: 'api/support.php', profile: 'api/profile.php', notifications: 'api/notifications.php', chat: 'api/chat.php', admin: 'api/admin.php', adminMedia: 'api/admin_media.php' };
   const safe = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
   const titleCase = value => String(value).replace(/[-_]/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
   const relativeTime = date => {
@@ -27,6 +27,8 @@
     megaphone:'<path d="m3 11 15-5v12L3 13v-2Z"/><path d="M11.6 15.9 13 21H7l-1.8-7"/><path d="M21 10v4"/>',
     'message-circle':'<path d="M21 15a4 4 0 0 1-4 4H8l-5 3 1.7-5A8 8 0 1 1 21 15Z"/>',
     bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/>',
+    moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>',
     bookmark:'<path d="M6 3h12v18l-6-4-6 4V3Z"/>',
     info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
     phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',
@@ -40,6 +42,12 @@
     menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
     'chevron-down':'<path d="m6 9 6 6 6-6"/>',
     'arrow-right':'<path d="M5 12h14M13 6l6 6-6 6"/>',
+    'arrow-left':'<path d="M19 12H5M11 18l-6-6 6-6"/>',
+    mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    'map-pin':'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+    refresh:'<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.5-2.6L20 9M4 15l2.4 2.6A7 7 0 0 0 17.9 15"/>',
+    download:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+    send:'<path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/>',
     eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     pencil:'<path d="m4 20 4-1 11-11-3-3L5 16l-1 4ZM14 6l3 3"/>',
     trash:'<path d="M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6"/>',
@@ -80,25 +88,8 @@
     events: { title: 'Clubs & Events', icon: 'calendar', subtitle: 'Discover the people and moments that make campus memorable.', image: 'assets/images/events.jpg', categories: ['All','Academic','Technology','Arts','Sports','Social','Volunteering'] }
   };
 
-  const seedListings = [
-    {id:'m1',module:'marketplace',category:'Books',title:'Engineering Mathematics Collection',description:'Four carefully kept core textbooks with revision notes included.',price:'LKR 6,500',location:'University of Colombo',image:'assets/images/marketplace.jpg',owner:'Nimali Perera',created_at:'2026-08-23T08:20:00'},
-    {id:'m2',module:'marketplace',category:'Electronics',title:'Scientific Calculator FX-991EX',description:'Original calculator in excellent condition with protective cover.',price:'LKR 8,900',location:'UCSC',image:'assets/images/electronics.jpg',owner:'Kavindu Silva',created_at:'2026-08-22T10:00:00'},
-    {id:'m3',module:'marketplace',category:'Furniture',title:'Compact Study Desk & Chair',description:'Space-saving study set ideal for a boarding room.',price:'LKR 12,000',location:'Nugegoda',image:'assets/images/accommodation.jpg',owner:'Ayesha Fernando',created_at:'2026-08-21T13:00:00'},
-    {id:'s1',module:'services',category:'Tutoring',title:'Advanced Level Mathematics Tutoring',description:'Friendly individual and small-group lessons led by an engineering undergraduate.',price:'From LKR 1,500/hr',location:'Online / Colombo',image:'assets/images/campus.jpg',owner:'Dilan Jayasinghe',created_at:'2026-08-23T06:00:00'},
-    {id:'s2',module:'services',category:'Graphic Design',title:'Event Posters & Social Media Packs',description:'Fast, polished design packages for university clubs and student ventures.',price:'From LKR 2,500',location:'Remote',image:'assets/images/events.jpg',owner:'Maya Creative',created_at:'2026-08-20T06:00:00'},
-    {id:'s3',module:'services',category:'Programming',title:'Web Development Mentoring',description:'Project guidance for HTML, CSS, JavaScript, PHP, React and Git.',price:'LKR 2,000/hr',location:'Online',image:'assets/images/electronics.jpg',owner:'Code Circle',created_at:'2026-08-18T06:00:00'},
-    {id:'i1',module:'internships',category:'Technology',title:'Software Engineering Intern',description:'Join an agile product team and build customer-facing software with mentors.',price:'Paid · 6 months',location:'Colombo · Hybrid',image:'assets/images/internship.jpg',owner:'Dialog Axiata',created_at:'2026-08-23T05:00:00'},
-    {id:'i2',module:'internships',category:'Marketing',title:'Digital Marketing Intern',description:'Create campaigns, analyze performance, and learn with a fast-growing team.',price:'Paid · 3 months',location:'Remote',image:'assets/images/events.jpg',owner:'Emerald Labs',created_at:'2026-08-21T05:00:00'},
-    {id:'i3',module:'internships',category:'Finance',title:'Finance Operations Trainee',description:'Practical exposure to reporting, reconciliations, and financial operations.',price:'Paid · 6 months',location:'Colombo 02',image:'assets/images/internship.jpg',owner:'Sampath Finance',created_at:'2026-08-19T05:00:00'},
-    {id:'a1',module:'accommodation',category:'Room',title:'Bright Furnished Room Near Campus',description:'Private room with Wi-Fi, desk, shared kitchen, and secure access.',price:'LKR 28,000/mo',location:'Colombo 07',image:'assets/images/accommodation.jpg',owner:'Ruwan Properties',created_at:'2026-08-23T04:00:00'},
-    {id:'a2',module:'accommodation',category:'Apartment',title:'Two Bedroom Student Apartment',description:'Walkable location, furnished common area, and utility-friendly rent.',price:'LKR 68,000/mo',location:'Nawala',image:'assets/images/campus.jpg',owner:'HomeKey Lanka',created_at:'2026-08-19T04:00:00'},
-    {id:'r1',module:'roommates',category:'Looking for room',title:'Looking for a Quiet Roommate',description:'Second-year computing student seeking a tidy shared apartment from September.',price:'Budget LKR 30,000',location:'Colombo / Nugegoda',image:'assets/images/accommodation.jpg',owner:'Sahan De Silva',created_at:'2026-08-22T04:00:00'},
-    {id:'r2',module:'rides',category:'Daily commute',title:'Weekday Ride: Gampaha to Colombo',description:'Three seats available, leaving 6:30 AM and returning after lectures.',price:'LKR 450/trip',location:'Gampaha → Colombo',image:'assets/images/campus.jpg',owner:'Ishara Madushan',created_at:'2026-08-23T03:00:00'},
-    {id:'g1',module:'gaming',category:'Tournament',title:'Inter-University Valorant Cup',description:'Five-player teams, knockout bracket, live stream, and campus championship prizes.',price:'Registration LKR 2,000',location:'UCSC Auditorium',image:'assets/images/gaming.jpg',owner:'UCSC Esports',created_at:'2026-08-23T02:00:00'},
-    {id:'g2',module:'gaming',category:'Team finder',title:'Looking for Mobile Legends Teammates',description:'Friendly ranked squad seeking two reliable evening players.',price:'Free',location:'Online',image:'assets/images/gaming.jpg',owner:'Falcon Squad',created_at:'2026-08-20T02:00:00'},
-    {id:'e1',module:'events',category:'Technology',title:'Campus Innovation & AI Summit',description:'Talks, demos, startup booths, workshops, and networking with industry leaders.',price:'Free for students',location:'BMICH · Colombo',image:'assets/images/events.jpg',owner:'IEEE Student Branch',created_at:'2026-08-23T01:00:00'},
-    {id:'e2',module:'events',category:'Arts',title:'University Cultural Night 2026',description:'An evening of music, dance, theatre, and food celebrating campus diversity.',price:'LKR 1,000',location:'Nelum Pokuna',image:'assets/images/events.jpg',owner:'Arts Council',created_at:'2026-08-18T01:00:00'}
-  ];
+  // All visible listings come from MySQL so every record can be moderated by an administrator.
+  const seedListings = [];
 
   const navBase = [
     ['home','home','Home'],['marketplace','shopping-bag','Marketplace'],['services','handshake','Student Services'],['internships','briefcase','Internships'],['accommodation','building','Accommodation'],['roommates','users','Roommate Finder'],['rides','car','Ride Sharing'],['gaming','gamepad','Gaming & Esports'],['events','calendar','Clubs & Events'],['announcements','megaphone','Announcements'],['messages','message-circle','Messages'],['notifications','bell','Notifications'],['saved','bookmark','Saved Items']
@@ -108,50 +99,60 @@
     ? Object.keys(modules)
     : ['internships','accommodation'];
   const publishIdsForRole = role => role === 'student'
-    ? ['marketplace','accommodation','services','events','rides','gaming']
+    ? ['marketplace','accommodation','roommates','services','events','rides','gaming']
     : role === 'company'
       ? ['internships','accommodation']
       : role === 'public'
         ? ['accommodation']
         : [];
   const navigationForRole = role => {
-    if (role === 'admin') return [['admin','dashboard','Dashboard'],['admin-users','users','Users'],['admin-content','layers','Content'],['admin-notices','bell-ring','Opening Notices'],['announcements','megaphone','Announcements'],['notifications','bell','Notifications'],['admin-reports','flag','Reports & Safety'],['admin-support','lifebuoy','Support Tickets'],['admin-analytics','chart','Analytics'],['admin-audit','scroll','Audit Logs'],['admin-settings','settings','System Settings']];
+    if (role === 'admin') return [['admin','dashboard','Dashboard'],['admin-users','users','Users'],['admin-content','layers','Content'],['admin-media','camera','Media Uploads'],['admin-notices','bell-ring','Opening Notices'],['announcements','megaphone','Announcements'],['notifications','bell','Notifications'],['admin-reports','flag','Reports & Safety'],['admin-support','lifebuoy','Support Tickets'],['admin-analytics','chart','Analytics'],['admin-audit','scroll','Audit Logs'],['admin-settings','settings','System Settings']];
     const allowed = role === 'student'
       ? ['home','marketplace','services','internships','accommodation','roommates','rides','gaming','events','announcements','messages','notifications','saved']
       : role === 'company'
-        ? ['home','internships','accommodation','messages','notifications']
+        ? ['home','internships','accommodation','messages','notifications','saved']
         : ['home','internships','accommodation','messages','notifications','saved'];
     return navBase.filter(([id]) => allowed.includes(id));
   };
   const pageAllowedForRole = page => {
     const common = ['profile','settings','about','support','messages','notifications'];
-    if (user?.role === 'admin') return ['admin','admin-users','admin-content','admin-notices','admin-reports','admin-support','admin-analytics','admin-audit','admin-settings','announcements','notifications','profile','settings'].includes(page);
+    if (user?.role === 'admin') return ['admin','admin-users','admin-content','admin-media','admin-notices','admin-reports','admin-support','admin-analytics','admin-audit','admin-settings','announcements','notifications','profile','settings'].includes(page);
     const rolePages = user?.role === 'student'
       ? ['home','announcements','saved',...Object.keys(modules)]
       : user?.role === 'company'
-        ? ['home','internships','accommodation']
+        ? ['home','internships','accommodation','saved']
         : ['home','internships','accommodation','saved'];
     return [...rolePages,...common].includes(page);
   };
 
   const initialState = () => ({
-    saved: ['m1','i1'], theme: 'dark', compact: false, reducedMotion: false, textSize: 16, sidebarPinned: false, notificationPrefs: {},
-    profile: { bio: 'Building meaningful university connections through TREVORA.', skills: ['Teamwork','Technology','Community'], university: '' },
-    conversations: [
-      {id:'c1',name:'Nimali Perera',role:'Student seller',messages:[{mine:false,text:'Hi! The mathematics book set is still available.',time:'09:30'},{mine:true,text:'Great — can I collect it tomorrow afternoon?',time:'09:34'}]},
-      {id:'c2',name:'Dialog Careers',role:'Verified company',messages:[{mine:false,text:'Thanks for your internship application. We will be in touch soon.',time:'Yesterday'}]},
-      {id:'c3',name:'TREVORA Support',role:'Support team',messages:[{mine:false,text:'Welcome! Message us whenever you need help using TREVORA.',time:'Mon'}]}
-    ]
+    saved: [], theme: 'dark', compact: false, reducedMotion: false, textSize: 16, sidebarPinned: false, notificationPrefs: {},
+    profile: { bio: 'Building meaningful university connections through TREVORA.', skills: ['Teamwork','Technology','Community'], university: '' }
   });
 
   let user = null;
   let appState = initialState();
   let serverListings = [];
   let currentPage = 'home';
+  let navigationHistory = [];
   let activeCategory = 'All';
   let activeSort = 'newest';
   let moduleSearch = '';
-  let activeConversation = 'c1';
+  let activeConversation = '';
+  let conversationRows = [];
+  let activeMessages = [];
+  let messageUnreadCount = 0;
+  let messageSearch = '';
+  let messageFilter = 'all';
+  let messageHasMore = false;
+  let messageNextBeforeId = null;
+  let messageListMode = false;
+  let messageConversationTotal = 0;
+  let messageQueryTotal = 0;
+  let messageConversationHasMore = false;
+  let messageConversationNextOffset = 0;
+  let messageRequestId = 0;
+  let messagePoll = null;
   let notificationFilter = 'all';
   let notificationStatus = 'all';
   let notificationSort = 'newest';
@@ -163,11 +164,16 @@
   let profileTab = 'details';
   let bookPath = [];
   let adminCache = {};
-  let adminFilters = { q:'', role:'all', status:'all', module:'all', sort:'newest' };
+  let adminFilters = { q:'', role:'all', status:'all', module:'all', category:'all', owner:0, sort:'newest' };
+  let adminAnalyticsFilters = { range:30, role:'all' };
+  let adminAnalyticsRequestId = 0;
   let adminNoticeFilter = 'all';
+  let openingNoticeAvailable = true;
   let authMode = 'login';
   let authRole = 'student';
   let saveTimer = null;
+  let modalIsOpen = false;
+  let modalReturnFocus = null;
 
   async function request(url, options = {}) {
     const settings = { credentials: 'same-origin', ...options, headers: { Accept: 'application/json', ...(options.headers || {}) } };
@@ -200,6 +206,7 @@
   async function loadNotice() {
     try {
       const data = await request(endpoints.notices);
+      openingNoticeAvailable = data.enabled !== false && !!data.notice;
       if (data.notice) {
         $('#noticeTitle').textContent = data.notice.title;
         $('#noticeLabel').textContent = data.notice.notice_type || 'Important notice';
@@ -207,6 +214,7 @@
         $('#noticeBody').innerHTML = safe(data.notice.message).split(/\n{2,}/).map(line => `<p>${line.replace(/\n/g,'<br>')}</p>`).join('');
       }
     } catch (error) {
+      openingNoticeAvailable = false;
       console.warn(error.message);
     }
   }
@@ -288,32 +296,65 @@
   async function enterApp() {
     showScreen('app');
     const [stateResult, listingsResult, profileResult, notificationResult] = await Promise.allSettled([request(endpoints.state), request(endpoints.listings), request(endpoints.profile), request(`${endpoints.notifications}?limit=1`)]);
-    if (stateResult.status === 'fulfilled' && stateResult.value.state) appState = { ...initialState(), ...stateResult.value.state };
+    if (stateResult.status === 'fulfilled' && stateResult.value.state) {
+      appState = { ...initialState(), ...stateResult.value.state };
+      // Conversations live in the audited chat tables; discard any legacy client-side chat state.
+      delete appState.conversations;
+    }
     if (listingsResult.status === 'fulfilled') serverListings = listingsResult.value.listings || [];
     if (profileResult.status === 'fulfilled') { profilePayload = profileResult.value; user = profileResult.value.profile; }
     if (notificationResult.status === 'fulfilled') unreadNotificationCount = notificationResult.value.unreadCount || 0;
+    if (user?.role !== 'admin') await loadMessageBadge();
     applyPreferences();
     buildNavigation();
     updateIdentity();
     const route = new URLSearchParams(location.search);
     const requestedPage = route.get('page') || '';
     if (user?.role === 'admin' && requestedPage === 'admin-content' && Object.keys(modules).includes(route.get('module'))) adminFilters.module = route.get('module');
+    if (user?.role === 'admin' && requestedPage === 'admin-analytics') {
+      const range=Number(route.get('range')),role=route.get('role');
+      if([7,30,90].includes(range))adminAnalyticsFilters.range=range;
+      if(['all','student','company','public'].includes(role))adminAnalyticsFilters.role=role;
+    }
     const initialPage = requestedPage && pageAllowedForRole(requestedPage) ? requestedPage : (user?.role === 'admin' ? 'admin' : 'home');
-    navigate(initialPage);
+    navigationHistory = [];
+    currentPage = initialPage;
+    navigate(initialPage, { skipHistory:true });
     const createModule = route.get('create') || '';
     if (createModule && publishIdsForRole(user?.role).includes(createModule)) setTimeout(() => openCreate(createModule), 160);
     clearInterval(notificationPoll);
-    notificationPoll = setInterval(loadNotificationBadge, 30000);
-    if (stateResult.status === 'rejected' || listingsResult.status === 'rejected' || profileResult.status === 'rejected') toast('Some live data is temporarily unavailable. Demo content is still ready.', 'error');
+    notificationPoll = setInterval(()=>{loadNotificationBadge();loadMessageBadge();}, 30000);
+    if (stateResult.status === 'rejected' || listingsResult.status === 'rejected' || profileResult.status === 'rejected') toast('Some live data is temporarily unavailable. You can continue using the available sections.', 'error');
   }
 
   function applyPreferences() {
-    document.documentElement.dataset.theme = appState.theme || 'dark';
+    const theme = appState.theme === 'light' ? 'light' : 'dark';
+    appState.theme = theme;
+    document.documentElement.dataset.theme = theme;
     document.documentElement.style.setProperty('--font-size', `${Number(appState.textSize) || 16}px`);
     document.body.classList.toggle('compact-mode', !!appState.compact);
     document.body.classList.toggle('reduced-motion', !!appState.reducedMotion);
+    document.documentElement.classList.toggle('reduced-motion', !!appState.reducedMotion);
     $('#sidebar').classList.toggle('pinned', !!appState.sidebarPinned);
     $('#appShell').classList.toggle('sidebar-pinned', !!appState.sidebarPinned);
+    const shortcut = $('#themeShortcut');
+    if (shortcut) {
+      const nextTheme = theme === 'light' ? 'dark' : 'light';
+      shortcut.innerHTML = icon(theme === 'light' ? 'moon' : 'sun');
+      shortcut.setAttribute('aria-label', `Theme: ${titleCase(theme)}. Switch to ${nextTheme} mode`);
+      shortcut.setAttribute('aria-pressed', String(theme === 'light'));
+      shortcut.title = `Switch to ${nextTheme} mode`;
+    }
+    $$('[data-theme-toggle]').forEach(toggle => { toggle.checked = theme === 'light'; });
+    const themeMeta = $('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = theme === 'light' ? '#edf5f7' : '#07182c';
+  }
+
+  function toggleTheme() {
+    appState.theme = appState.theme === 'light' ? 'dark' : 'light';
+    applyPreferences();
+    saveState();
+    toast(`${titleCase(appState.theme)} mode enabled.`);
   }
 
   function updateIdentity() {
@@ -321,15 +362,17 @@
     $('#topName').textContent = name;
     $('#topRole').textContent = user?.role || 'Member';
     $('#avatar').textContent = name.trim().charAt(0).toUpperCase() || 'T';
-    const createButton=$('#createBtn');if(createButton)createButton.innerHTML=user?.role==='admin'?`${icon('bell-ring')}<span class="desktop-label">Notice</span>`:`${icon('circle-plus')}<span class="desktop-label">Create</span>`;
+    const createButton=$('#createBtn');if(createButton){const adminMode=user?.role==='admin';createButton.innerHTML=adminMode?`${icon('bell-ring')}<span class="desktop-label">Notice</span>`:`${icon('circle-plus')}<span class="desktop-label">Create</span>`;createButton.setAttribute('aria-label',adminMode?'Create opening notice':'Create a listing');createButton.title=adminMode?'Create opening notice':'Create a listing';}
     $('.topbar [data-nav="messages"]')?.classList.toggle('hidden',user?.role==='admin');
     $('.app-footer')?.classList.toggle('hidden',user?.role==='admin');
     const compactUnread = unreadNotificationCount > 9 ? '9+' : String(unreadNotificationCount);
     $('#notificationBadge').textContent = compactUnread;
     $('#notificationBadge').classList.toggle('hidden', unreadNotificationCount === 0);
     $$('[data-nav-badge="notifications"]').forEach(node => { node.textContent=compactUnread;node.classList.toggle('hidden',unreadNotificationCount===0); });
-    $('#messageBadge').classList.toggle('hidden', !appState.conversations.length);
-    $$('[data-nav-badge="messages"]').forEach(node => { node.textContent=appState.conversations.length>9?'9+':appState.conversations.length; });
+    const messageCount=messageUnreadCount;
+    $('#messageBadge').textContent=messageCount>9?'9+':String(messageCount);
+    $('#messageBadge').classList.toggle('hidden', messageCount===0);
+    $$('[data-nav-badge="messages"]').forEach(node => { node.textContent=messageCount>9?'9+':String(messageCount);node.classList.toggle('hidden',messageCount===0); });
   }
 
   function buildNavigation() {
@@ -372,6 +415,38 @@
   const listingById = id => allListings().find(item => String(item.id) === String(id));
   const fallbackImage = module => modules[module]?.image || 'assets/images/campus.jpg';
   const imageMarkup = (item, alt = item.title) => `<img src="${safe(item.image || fallbackImage(item.module))}" alt="${safe(alt)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImage(item.module)}'">`;
+  const ownerPhoneHref = value => {
+    const normalized = String(value || '').trim().replace(/[\s().-]/g, '');
+    return /^\+?[0-9]{7,15}$/.test(normalized) ? `tel:${normalized}` : '';
+  };
+  const ownerEmailHref = value => {
+    const email = String(value || '').trim();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? `mailto:${email}` : '';
+  };
+  const ownerMapHref = value => {
+    const location = String(value || '').trim();
+    return location ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(location)}` : '';
+  };
+  const ownerOrganization = item => item.owner_organization || `${titleCase(item.owner_role || 'member')} account`;
+  const contactLink = (href, iconName, label, options = {}) => href
+    ? `<a class="${options.compact ? 'contact-icon-action' : 'button secondary owner-action'}" href="${safe(href)}" ${options.external ? 'target="_blank" rel="noopener noreferrer"' : ''} aria-label="${safe(label)}" title="${safe(label)}">${icon(iconName)}${options.compact ? '' : `<span>${safe(label)}</span>`}</a>`
+    : `<span class="${options.compact ? 'contact-icon-action disabled' : 'button secondary owner-action disabled'}" aria-disabled="true" title="${safe(options.unavailable || `${label} not provided`)}">${icon(iconName)}${options.compact ? '' : `<span>${safe(options.unavailable || 'Not provided')}</span>`}</span>`;
+
+  function ownerQuickActions(item) {
+    if (Number(item.is_owned) === 1) return `<button class="contact-icon-action" data-action="open-profile" type="button" aria-label="Open my profile" title="This is your listing">${icon('user')}</button>`;
+    return `<button class="contact-icon-action primary" data-contact-listing="${safe(item.id)}" type="button" aria-label="Message ${safe(item.owner || 'owner')}" title="Message owner">${icon('message-circle')}</button>${contactLink(ownerPhoneHref(item.owner_phone),'phone',`Call ${item.owner || 'owner'}`,{compact:true,unavailable:item.owner_phone_hidden?'Phone is private':'Phone not provided'})}${contactLink(ownerEmailHref(item.owner_email),'mail',`Email ${item.owner || 'owner'}`,{compact:true,unavailable:item.owner_email_hidden?'Email is private':'Email not provided'})}${contactLink(ownerMapHref(item.owner_location || item.location),'map-pin',`Directions to ${item.owner_location || item.location || 'meeting area'}`,{compact:true,external:true,unavailable:'Meeting area not provided'})}`;
+  }
+
+  function ownerContactCard(item) {
+    const phone = item.owner_phone || (item.owner_phone_hidden ? 'Private' : 'Not provided');
+    const email = item.owner_email || (item.owner_email_hidden ? 'Private' : 'Not provided');
+    const meeting = item.owner_location || item.location || 'Arrange a public meeting point in Messages';
+    const photo = item.owner_photo ? `<img src="${safe(item.owner_photo)}" alt="${safe(item.owner || 'Owner')}" onerror="this.style.display='none'">` : safe((item.owner || 'O').charAt(0));
+    const messageAction = Number(item.is_owned) === 1
+      ? `<button class="button primary owner-action" data-action="open-profile" type="button">${icon('user')} <span>Open my profile</span></button>`
+      : `<button class="button primary owner-action" data-contact-listing="${safe(item.id)}" type="button">${icon('message-circle')} <span>Message owner</span></button>`;
+    return `<section class="owner-contact-card" aria-labelledby="ownerContactTitle"><header><span class="owner-avatar">${photo}</span><div><span class="eyebrow">LISTING OWNER</span><h3 id="ownerContactTitle">${safe(item.owner || 'TREVORA member')}</h3><p>${safe(ownerOrganization(item))}</p></div><span class="status-pill">${Number(item.is_owned)===1?'Your listing':'Contact ready'}</span></header>${item.owner_bio?`<p class="owner-bio">${safe(item.owner_bio)}</p>`:''}<dl class="owner-contact-details"><div><dt>${icon('phone')} Phone</dt><dd>${safe(phone)}</dd></div><div><dt>${icon('mail')} Email / Gmail</dt><dd>${safe(email)}</dd></div><div><dt>${icon('map-pin')} Meeting area</dt><dd>${safe(meeting)}</dd></div></dl><div class="owner-actions">${messageAction}${contactLink(ownerPhoneHref(item.owner_phone),'phone',`Call ${item.owner || 'owner'}`,{unavailable:item.owner_phone_hidden?'Phone is private':'Phone not provided'})}${contactLink(ownerEmailHref(item.owner_email),'mail',`Email ${item.owner || 'owner'}`,{unavailable:item.owner_email_hidden?'Email is private':'Email not provided'})}${contactLink(ownerMapHref(meeting),'map-pin','Open directions',{external:true,unavailable:'Meeting area not provided'})}</div><p class="owner-safety">${icon('shield')} For safety, confirm the details in Messages and meet in a familiar public place. TREVORA never shares live GPS location.</p></section>`;
+  }
 
   function setMobileMenu(open) {
     const sidebar = $('#sidebar');
@@ -383,7 +458,8 @@
     document.body.classList.toggle('mobile-menu-open', open);
   }
 
-  function navigate(page) {
+  function navigate(page, options = {}) {
+    const previousPage = currentPage;
     if (user?.role === 'admin' && page === 'home') page = 'admin';
     if (!pageAllowedForRole(page)) {
       toast('This section is not available for your account role.', 'error');
@@ -391,8 +467,14 @@
     }
     if (page === 'profile') return openProfilePanel('details');
     if (page === 'notifications') return openNotificationPanel();
-    if(page!==currentPage&&page.startsWith('admin-')){adminFilters={q:'',role:'all',status:'all',module:'all',sort:'newest'};adminNoticeFilter='all';}
+    if (page !== previousPage && !options.fromBack && !options.skipHistory && pageAllowedForRole(previousPage)) {
+      navigationHistory.push(previousPage);
+      if (navigationHistory.length > 30) navigationHistory.shift();
+    }
+    if(page!==currentPage&&page.startsWith('admin-')&&!options.preserveAdminFilters){adminFilters={q:'',role:'all',status:'all',module:'all',category:'all',owner:0,sort:'newest'};adminNoticeFilter='all';}
     currentPage = page;
+    if (page === 'messages' && previousPage !== 'messages' && window.matchMedia('(max-width: 820px)').matches && !options.openThread) messageListMode = true;
+    if (page !== 'messages') { clearInterval(messagePoll); messagePoll = null; }
     activeCategory = 'All';
     bookPath = [];
     $$('[data-nav]').forEach(button => button.classList.toggle('active', button.dataset.nav === page));
@@ -407,6 +489,7 @@
     else if (page === 'admin' && user?.role === 'admin') renderAdmin();
     else if (page === 'admin-users' && user?.role === 'admin') renderAdminUsers();
     else if (page === 'admin-content' && user?.role === 'admin') renderAdminContent();
+    else if (page === 'admin-media' && user?.role === 'admin') renderAdminMedia();
     else if (page === 'admin-notices' && user?.role === 'admin') renderAdminNotices();
     else if (page === 'admin-reports' && user?.role === 'admin') renderAdminReports();
     else if (page === 'admin-support' && user?.role === 'admin') renderAdminSupport();
@@ -415,14 +498,23 @@
     else if (page === 'admin-settings' && user?.role === 'admin') renderAdminSettings();
     else if (page === 'announcements') user?.role === 'admin' ? renderAnnouncements() : renderPublicAnnouncements();
     else renderHome();
-    const adminTitles={admin:'Dashboard','admin-users':'Users','admin-content':'Content','admin-notices':'Opening Notices','admin-reports':'Reports & Safety','admin-support':'Support Tickets','admin-analytics':'Analytics','admin-audit':'Audit Logs','admin-settings':'System Settings'};
+    const adminTitles={admin:'Dashboard','admin-users':'Users','admin-content':'Content','admin-media':'Media Uploads','admin-notices':'Opening Notices','admin-reports':'Reports & Safety','admin-support':'Support Tickets','admin-analytics':'Analytics','admin-audit':'Audit Logs','admin-settings':'System Settings'};
     $('#topPageTitle').textContent = modules[page]?.title || adminTitles[page] || titleCase(page);
     $('#mainContent').focus({preventScroll:true});
     window.scrollTo({top:0,behavior:'smooth'});
   }
 
+  function goBack() {
+    const fallback = user?.role === 'admin' ? 'admin' : 'home';
+    let target = navigationHistory.pop();
+    while (target && (!pageAllowedForRole(target) || target === currentPage)) target = navigationHistory.pop();
+    navigate(target || fallback, { fromBack:true });
+  }
+
   function pageHead(title, subtitle, action = '') {
-    return `<header class="page-head"><div><span class="eyebrow">TREVORA ecosystem</span><h1>${safe(title)}</h1><p>${safe(subtitle)}</p></div>${action}</header>`;
+    const rootPage = user?.role === 'admin' ? 'admin' : 'home';
+    const back = currentPage !== rootPage ? `<button class="page-back" data-action="go-back" type="button">${icon('arrow-left')} Back</button>` : '';
+    return `<section class="page-hero" aria-label="${safe(title)} introduction"><div class="page-hero-content">${back}<span class="eyebrow">TREVORA ecosystem</span><h1>${safe(title)}</h1><p>${safe(subtitle)}</p></div>${action ? `<div class="page-hero-actions">${action}</div>` : ''}</section>`;
   }
 
   function renderHome() {
@@ -431,18 +523,17 @@
     const quick = visibleModules.map((id,index) => { const module=modules[id]; return `<button class="quick-card" data-nav="${id}" type="button" style="--card-accent:${index % 2 ? '#d69b28' : '#0a8e87'}"><span class="q-icon">${icon(module.icon)}</span><h3>${module.title}</h3><p>${module.subtitle}</p></button>`; }).join('');
     const recommended = allListings().filter(item=>visibleModules.includes(item.module)).slice(0,4);
     const primaryTarget = user?.role === 'student' ? 'marketplace' : 'internships';
-    const roleIntro = user?.role === 'company' ? 'Manage trusted opportunities, accommodation, messages, and applicant activity.' : user?.role === 'public' ? 'Discover internships and trusted accommodation with your common account tools.' : 'Explore opportunities, useful services, trusted listings, and a stronger university community.';
     const communityCopy = user?.role === 'company' ? 'Publish an internship or accommodation listing and stay close to applicant conversations.' : user?.role === 'public' ? 'Save useful opportunities, compare accommodation, and contact providers safely.' : 'Share a useful listing, invite a roommate, offer a ride, or help another student with a skill.';
     $('#mainContent').innerHTML = `
-      <section class="hero"><div class="hero-content"><span class="eyebrow">Good to see you, ${safe(name)}</span><h1>Your Campus. Your Community.<br>Your TREVORA.</h1><p>${safe(roleIntro)}</p><div class="hero-actions"><button class="button primary" data-nav="${primaryTarget}" type="button">Start exploring →</button><button class="button secondary" data-nav="profile" type="button">Complete profile</button></div></div></section>
+      <section class="hero home-hero"><div class="hero-content"><span class="eyebrow">Good to see you, ${safe(name)}</span><h1>Your Campus. Your Community.<br>Your TREVORA.</h1><p>All campuses. One platform to connect, share, and grow.</p><div class="hero-actions"><button class="button primary" data-nav="${primaryTarget}" type="button">Start exploring →</button><button class="button secondary" data-nav="profile" type="button">Complete profile</button></div></div></section>
       <div class="section-title"><h2>Quick access</h2><p>Everything you need, one tap away</p></div><section class="quick-grid">${quick}</section>
-      <div class="section-title"><h2>Your TREVORA</h2><p>A live overview of your community</p></div><section class="stats-grid"><div class="stat-card"><span class="stat-icon">${icon('bookmark')}</span><div><strong>${appState.saved.length}</strong><span>Saved items</span></div></div><div class="stat-card"><span class="stat-icon">${icon('message-circle')}</span><div><strong>${appState.conversations.length}</strong><span>Conversations</span></div></div><div class="stat-card"><span class="stat-icon">${icon('bell')}</span><div><strong>${unreadNotificationCount}</strong><span>New updates</span></div></div><div class="stat-card"><span class="stat-icon">${icon('check')}</span><div><strong>Active</strong><span>${titleCase(user?.role)} account</span></div></div></section>
+      <div class="section-title"><h2>Your TREVORA</h2><p>A live overview of your community</p></div><section class="stats-grid"><div class="stat-card"><span class="stat-icon">${icon('bookmark')}</span><div><strong>${appState.saved.length}</strong><span>Saved items</span></div></div><div class="stat-card"><span class="stat-icon">${icon('message-circle')}</span><div><strong>${messageConversationTotal}</strong><span>Conversations</span></div></div><div class="stat-card"><span class="stat-icon">${icon('bell')}</span><div><strong>${unreadNotificationCount}</strong><span>New updates</span></div></div><div class="stat-card"><span class="stat-icon">${icon('check')}</span><div><strong>Active</strong><span>${titleCase(user?.role)} account</span></div></div></section>
       <div class="section-title"><h2>Recommended today</h2><p>Fresh opportunities selected for you</p><button class="mini-action" data-nav="saved" type="button">View saved</button></div>
       <section class="two-column"><div class="panel feature-list">${recommended.map(featureRow).join('')}</div><aside class="panel"><span class="eyebrow">Community pulse</span><h2 style="margin-top:10px">Make campus life easier together.</h2><p style="color:var(--muted)">${safe(communityCopy)}</p>${publishIdsForRole(user?.role).length?'<button class="button primary wide" data-action="open-create" type="button">Create something useful</button>':''}</aside></section>`;
   }
 
   function featureRow(item) {
-    return `<div class="feature-row">${imageMarkup(item)}<div><span class="tag">${safe(modules[item.module]?.title || item.module)}</span><h3>${safe(item.title)}</h3><p>${safe(item.location || item.owner)}</p></div><button class="mini-action" data-details="${safe(item.id)}" type="button">View</button></div>`;
+    return `<div class="feature-row">${imageMarkup(item)}<div><span class="tag">${safe(modules[item.module]?.title || item.module)}</span><h3>${safe(item.title)}</h3><p>${safe(item.owner || 'TREVORA member')} · ${safe(item.location || 'Campus-wide')}</p></div><div class="feature-contact"><span class="owner-quick-actions" aria-label="Owner contact shortcuts">${ownerQuickActions(item)}</span><button class="mini-action" data-details="${safe(item.id)}" type="button">View</button></div></div>`;
   }
 
   const categoryIcon = (moduleId, category) => {
@@ -480,7 +571,7 @@
 
   function listingCard(item) {
     const saved = appState.saved.includes(String(item.id));
-    return `<article class="listing-card"><div class="listing-image">${imageMarkup(item)}<span class="tag gold">${safe(item.category || 'Featured')}</span><button class="save-btn ${saved?'saved':''}" data-save="${safe(item.id)}" type="button" aria-label="${saved?'Remove from saved':'Save item'}">${saved?'♥':'♡'}</button></div><div class="listing-content"><h3>${safe(item.title)}</h3><div class="listing-meta"><span>◉ ${safe(item.location || 'Campus-wide')}</span><span>• ${safe(item.owner || 'Member')}</span></div><p>${safe(item.description)}</p><div class="card-bottom"><span class="price">${safe(item.price || 'Contact')}</span><button class="mini-action" data-details="${safe(item.id)}" type="button">View details</button></div></div></article>`;
+    return `<article class="listing-card"><div class="listing-image">${imageMarkup(item)}<span class="tag gold">${safe(item.category || 'Featured')}</span><button class="save-btn ${saved?'saved':''}" data-save="${safe(item.id)}" type="button" aria-label="${saved?'Remove from saved':'Save item'}">${saved?'♥':'♡'}</button></div><div class="listing-content"><h3>${safe(item.title)}</h3><div class="listing-meta"><span>${icon('map-pin')} ${safe(item.location || 'Campus-wide')}</span><span>${icon('user')} ${safe(item.owner || 'Member')}</span></div><p>${safe(item.description)}</p><div class="listing-owner-row"><div><span>Owner</span><strong>${safe(item.owner || 'TREVORA member')}</strong><small>${safe(ownerOrganization(item))}</small></div><div class="owner-quick-actions" aria-label="Owner contact shortcuts">${ownerQuickActions(item)}</div></div><div class="card-bottom"><span class="price">${safe(item.price || 'Contact')}</span><button class="mini-action" data-details="${safe(item.id)}" type="button">Full details ${icon('arrow-right')}</button></div></div></article>`;
   }
 
   const bookLevels = [
@@ -510,13 +601,122 @@
     $('#mainContent').innerHTML = `${pageHead('Saved items','Everything you bookmarked, ready when you are.')}<section class="listing-grid">${list.length?list.map(listingCard).join(''):'<div class="empty-state"><span>♡</span><h3>Nothing saved yet</h3><p>Tap the heart on any listing to keep it here.</p><button class="button primary" data-nav="marketplace" type="button">Explore marketplace</button></div>'}</section>`;
   }
 
-  function renderMessages() {
-    const query = ($('#conversationSearch')?.value || '').toLowerCase();
-    const conversations = appState.conversations.filter(item => item.name.toLowerCase().includes(query));
-    let active = appState.conversations.find(item => item.id === activeConversation) || appState.conversations[0];
-    if (!active) active = {name:'No conversation selected',role:'',messages:[]};
-    $('#mainContent').innerHTML = `${pageHead('Messages','Keep every campus conversation in one secure place.')}<section class="messages-layout"><aside class="conversation-list"><input id="conversationSearch" type="search" placeholder="Search conversations…" value="${safe(query)}"><div class="conversation-strip">${conversations.map(item=>`<button class="conversation ${item.id===activeConversation?'active':''}" data-conversation="${item.id}" type="button"><span class="avatar">${safe(item.name[0])}</span><div><strong>${safe(item.name)}</strong><small>${safe(item.messages.at(-1)?.text || item.role)}</small></div></button>`).join('')}</div></aside><div class="chat-pane"><header class="chat-head"><span class="avatar">${safe(active.name[0] || 'T')}</span><div><strong>${safe(active.name)}</strong><small>${safe(active.role || 'Online')}</small></div></header><div class="chat-messages">${active.messages.map(message=>`<div class="bubble ${message.mine?'mine':''}">${safe(message.text)}<time>${safe(message.time)}</time></div>`).join('')}</div><form id="chatForm" class="chat-compose"><input id="chatInput" type="text" placeholder="Write a message…" required><button type="submit">Send</button></form></div></section>`;
-    requestAnimationFrame(()=>{const pane=$('.chat-messages'); if(pane)pane.scrollTop=pane.scrollHeight;});
+  const messageDate = value => {
+    const date = new Date(String(value || '').replace(' ', 'T'));
+    return Number.isNaN(date.getTime()) ? new Date() : date;
+  };
+  const messageTimestamp = value => {
+    const date = messageDate(value), now = new Date();
+    if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    return date.toLocaleDateString([],{month:'short',day:'numeric'});
+  };
+
+  async function loadMessageBadge() {
+    if (!user || user.role === 'admin') return;
+    try {
+      const data = await request(`${endpoints.chat}?limit=50`);
+      messageUnreadCount = Number(data.unreadCount)||0;
+      messageConversationTotal = Number(data.total ?? data.count ?? 0)||0;
+      messageQueryTotal = messageConversationTotal;
+      if (!conversationRows.length) conversationRows = data.conversations || [];
+      updateIdentity();
+    } catch (error) { console.warn(error.message); }
+  }
+
+  function messageEmptyState(title, copy, action = '') {
+    return `<div class="message-empty"><span>${icon('message-circle')}</span><h3>${safe(title)}</h3><p>${safe(copy)}</p>${action}</div>`;
+  }
+
+  function renderMessageWorkspace(status = '') {
+    const visible = conversationRows.filter(item => messageFilter === 'unread' ? Number(item.unreadCount || item.unread) > 0 : true);
+    const active = conversationRows.find(item => String(item.id) === String(activeConversation)) || null;
+    const other = active?.otherUser || {};
+    const meeting = active?.listing?.location || other.address || '';
+    const contactActions = active ? `${contactLink(ownerPhoneHref(other.phone),'phone',`Call ${other.name || active.name}`,{compact:true,unavailable:other.phoneVisible===false?'Phone is private':'Phone not provided'})}${contactLink(ownerEmailHref(other.email),'mail',`Email ${other.name || active.name}`,{compact:true,unavailable:other.emailVisible===false?'Email is private':'Email not provided'})}${contactLink(ownerMapHref(meeting),'map-pin','Open meeting-area directions',{compact:true,external:true,unavailable:'Meeting area not provided'})}` : '';
+    const conversationsMarkup = visible.length ? visible.map(item => {
+      const last = item.lastMessage?.text || `Discuss ${item.listing?.title || 'this listing'}`;
+      const unread = Number(item.unreadCount || item.unread) || 0;
+      return `<button class="conversation ${String(item.id)===String(activeConversation)?'active':''}" data-conversation="${safe(item.id)}" type="button" aria-label="Open conversation with ${safe(item.name)}${unread?`, ${unread} unread`:''}"><span class="avatar">${safe((item.name||'T').charAt(0))}</span><span class="conversation-copy"><strong>${safe(item.name)}</strong><small>${safe(item.listing?.title || item.role)}</small><span>${safe(last)}</span></span><span class="conversation-tail"><time>${safe(messageTimestamp(item.lastMessageAt))}</time>${unread?`<b>${unread>9?'9+':unread}</b>`:''}</span></button>`;
+    }).join('') : messageEmptyState(messageFilter==='unread'?'No unread messages':'No conversations found',messageSearch?'Try a different name or listing title.':'Open any listing and choose Message owner to begin.',messageFilter==='unread'?'<button class="mini-action" data-message-filter="all" type="button">View all conversations</button>':'');
+    const loadMoreConversations = messageConversationHasMore ? `<button class="message-load-more" data-action="message-load-more" type="button">Load more conversations <small>${safe(conversationRows.length)} of ${safe(messageQueryTotal)}</small></button>` : '';
+    const messagesMarkup = activeMessages.length ? activeMessages.map(message => `<article class="bubble ${message.mine?'mine':''} ${message.deleted?'deleted':''}"><p>${safe(message.text)}</p><footer><time datetime="${safe(message.createdAt)}">${safe(messageTimestamp(message.createdAt))}</time>${message.mine&&!message.deleted?`<button data-message-delete="${safe(message.id)}" type="button" aria-label="Remove this message" title="Remove message">${icon('trash')}</button>`:''}</footer></article>`).join('') : messageEmptyState('Start the conversation',active ? `Ask ${active.name} about ${active.listing?.title || 'this listing'}.` : 'Choose a conversation from the list, or contact an owner from a listing.');
+    const chat = active ? `<div class="chat-pane active-thread"><header class="chat-head"><button class="chat-mobile-back" data-action="message-back-list" type="button" aria-label="Back to conversations">${icon('arrow-left')}</button><span class="avatar">${safe((active.name||'T').charAt(0))}</span><div><strong>${safe(active.name)}</strong><small>${safe(titleCase(other.role || active.role || 'member'))} · secure member conversation</small><button class="chat-listing-link" data-message-listing="${safe(active.listing?.id || '')}" data-module="${safe(active.listing?.module || '')}" type="button">${safe(active.listing?.title || 'Listing conversation')}</button></div><div class="chat-head-actions">${contactActions}<button class="contact-icon-action" data-action="message-refresh" type="button" aria-label="Refresh messages" title="Refresh">${icon('refresh')}</button><button class="contact-icon-action danger-text" data-action="message-leave-confirm" type="button" aria-label="Leave conversation" title="Leave conversation">${icon('logout')}</button></div></header><div class="chat-context"><span>${icon('map-pin')} ${safe(meeting || 'Meeting area not provided')}</span><span>${icon('shield')} Keep payment and meetup details inside this conversation.</span></div><div class="chat-messages">${messageHasMore?`<button class="message-load-older" data-action="message-load-older" type="button">Load earlier messages</button>`:''}${messagesMarkup}</div><form id="chatForm" class="chat-compose"><label class="sr-only" for="chatInput">Write a message</label><textarea id="chatInput" rows="1" maxlength="2000" placeholder="Write a message…" required></textarea><span id="chatCharacterCount">0 / 2000</span><button type="submit">${icon('send')} <span>Send</span></button></form></div>` : `<div class="chat-pane no-thread">${messageEmptyState('Your conversations, organized','Choose a conversation to read it. To begin a new one, open a listing and select Message owner.')}</div>`;
+    $('#mainContent').innerHTML = `${pageHead('Messages','Persistent, listing-linked conversations with secure owner contact tools.','<button class="button secondary" data-action="message-refresh" type="button">'+icon('refresh')+' Refresh</button>')}<div class="messages-status" role="status" aria-live="polite">${status?safe(status):`${messageQueryTotal} conversation${messageQueryTotal===1?'':'s'} · ${messageUnreadCount} unread · database synchronized`}</div><section class="messages-layout ${active&&!messageListMode?'thread-open':''}"><aside class="conversation-list"><div class="conversation-tools"><label class="message-search">${icon('search')}<input id="conversationSearch" type="search" placeholder="Search people or listings…" value="${safe(messageSearch)}" aria-label="Search conversations"></label><div class="message-filter" aria-label="Conversation filter"><button class="${messageFilter==='all'?'active':''}" data-message-filter="all" type="button">All</button><button class="${messageFilter==='unread'?'active':''}" data-message-filter="unread" type="button">Unread ${messageUnreadCount?`<b>${messageUnreadCount}</b>`:''}</button></div></div><div class="conversation-strip">${conversationsMarkup}${loadMoreConversations}</div></aside>${chat}</section>`;
+    requestAnimationFrame(()=>{const pane=$('.chat-messages');if(pane)pane.scrollTop=pane.scrollHeight;});
+  }
+
+  async function renderMessages(options = {}) {
+    if (user?.role === 'admin') return navigate('admin');
+    const requestId = ++messageRequestId;
+    if (!options.silent || !conversationRows.length) {
+      $('#mainContent').innerHTML = `${pageHead('Messages','Persistent, listing-linked conversations with secure owner contact tools.')}<section class="messages-loading" role="status" aria-live="polite" aria-busy="true"><span class="spinner"></span><strong>Syncing your conversations…</strong><p>Your latest messages are loading securely.</p></section>`;
+    }
+    try {
+      const params = new URLSearchParams({limit:'50'});
+      if (messageSearch) params.set('q',messageSearch);
+      const list = await request(`${endpoints.chat}?${params}`);
+      if (requestId !== messageRequestId) return;
+      conversationRows = list.conversations || [];
+      messageUnreadCount = Number(list.unreadCount)||0;
+      messageQueryTotal = Number(list.total ?? list.count ?? conversationRows.length)||0;
+      if (!messageSearch) messageConversationTotal = messageQueryTotal;
+      messageConversationHasMore = !!list.hasMore;
+      messageConversationNextOffset = Number(list.nextOffset)||0;
+      if (!conversationRows.some(item=>String(item.id)===String(activeConversation))) activeConversation = conversationRows[0]?.id || '';
+      if (!activeConversation) {
+        activeMessages = [];
+        messageHasMore = false;
+        messageNextBeforeId = null;
+        messageListMode = true;
+      } else if (!messageListMode) {
+        activeMessages = [];
+        messageHasMore = false;
+        messageNextBeforeId = null;
+        const thread = await request(`${endpoints.chat}?conversationId=${encodeURIComponent(activeConversation)}&limit=80`);
+        if (requestId !== messageRequestId) return;
+        activeMessages = thread.messages || [];
+        messageHasMore = !!thread.hasMore;
+        messageNextBeforeId = thread.nextBeforeId || null;
+        const rowIndex = conversationRows.findIndex(item=>String(item.id)===String(activeConversation));
+        if (rowIndex >= 0 && thread.conversation) conversationRows[rowIndex] = thread.conversation;
+        const marked = await request(endpoints.chat,{method:'POST',body:{action:'mark_read',conversationId:activeConversation}});
+        messageUnreadCount = Number(marked.unreadCount)||0;
+        if (rowIndex >= 0) { conversationRows[rowIndex].unread = 0; conversationRows[rowIndex].unreadCount = 0; }
+      }
+      updateIdentity();
+      renderMessageWorkspace();
+      clearInterval(messagePoll);
+      messagePoll = setInterval(()=>{if(currentPage==='messages'&&document.visibilityState==='visible'&&document.activeElement?.id!=='chatInput')renderMessages({silent:true});},20000);
+    } catch (error) {
+      if (requestId !== messageRequestId) return;
+      if (conversationRows.length) { renderMessageWorkspace(`Showing the last loaded messages · refresh failed: ${error.message}`); toast('Messages could not refresh. Your last loaded conversation is still visible.','error'); }
+      else $('#mainContent').innerHTML = `${pageHead('Messages','Persistent, listing-linked conversations with secure owner contact tools.')}<section class="panel messages-error">${messageEmptyState('Messages unavailable',error.message,'<button class="button primary" data-action="message-refresh" type="button">Try again</button>')}</section>`;
+    }
+  }
+
+  async function loadMoreConversationRows() {
+    if (!messageConversationHasMore || !messageConversationNextOffset) return;
+    const expectedSearch = messageSearch;
+    const params = new URLSearchParams({limit:'50',offset:String(messageConversationNextOffset)});
+    if (expectedSearch) params.set('q',expectedSearch);
+    const button = $('[data-action="message-load-more"]');
+    if (button) { button.disabled=true; button.textContent='Loading conversations…'; }
+    try {
+      const data = await request(`${endpoints.chat}?${params}`);
+      if (currentPage !== 'messages' || expectedSearch !== messageSearch) return;
+      const known = new Set(conversationRows.map(item=>String(item.id)));
+      conversationRows.push(...(data.conversations||[]).filter(item=>!known.has(String(item.id))));
+      messageQueryTotal = Number(data.total ?? messageQueryTotal)||0;
+      if (!messageSearch) messageConversationTotal = messageQueryTotal;
+      messageConversationHasMore = !!data.hasMore;
+      messageConversationNextOffset = Number(data.nextOffset)||0;
+      messageUnreadCount = Number(data.unreadCount)||0;
+      updateIdentity();
+      renderMessageWorkspace();
+    } catch (error) {
+      renderMessageWorkspace(`Showing loaded conversations · could not load more: ${error.message}`);
+      toast(error.message,'error');
+    }
   }
 
   const notificationIcon = type => ({message:'message-circle',marketplace:'shopping-bag',service:'handshake',internship:'briefcase',accommodation:'building',roommate:'users',ride:'car',gaming:'gamepad',event:'calendar',announcement:'megaphone',review:'star',report:'flag',system:'info'}[type] || 'info');
@@ -613,7 +813,7 @@
     if(profileTab==='edit')return renderProfileEdit();
     if(profileTab==='details'){
       const roleFields=account.role==='student'?[['University',details.university],['Faculty',details.faculty],['Department / Course',details.department],['Semester / Year',details.semester],['Student ID',details.studentId],['Date of Birth',details.dateOfBirth]]:account.role==='company'?[['Company',details.companyName],['Designation',details.designation],['Industry',details.industry],['Website',details.website]]:[['Address',details.address]];
-      const summary=account.role==='student'?[['Marketplace',counts.marketplace||0,'marketplace'],['Services',counts.services||0,'services'],['Rides',counts.rides||0,'rides'],['Saved',appState.saved.length,'saved'],['Reviews',profilePayload.reviewCount||0,'reviews']]:account.role==='company'?[['Internships',counts.internships||0,'internships'],['Accommodation',counts.accommodation||0,'accommodation'],['Messages',appState.conversations.length,'messages'],['Reviews',profilePayload.reviewCount||0,'reviews']]:[['Accommodation',counts.accommodation||0,'accommodation'],['Saved',appState.saved.length,'saved'],['Reviews',profilePayload.reviewCount||0,'reviews']];
+      const summary=account.role==='student'?[['Marketplace',counts.marketplace||0,'marketplace'],['Services',counts.services||0,'services'],['Rides',counts.rides||0,'rides'],['Saved',appState.saved.length,'saved'],['Reviews',profilePayload.reviewCount||0,'reviews']]:account.role==='company'?[['Internships',counts.internships||0,'internships'],['Accommodation',counts.accommodation||0,'accommodation'],['Messages',messageConversationTotal,'messages'],['Reviews',profilePayload.reviewCount||0,'reviews']]:[['Accommodation',counts.accommodation||0,'accommodation'],['Saved',appState.saved.length,'saved'],['Reviews',profilePayload.reviewCount||0,'reviews']];
       return `<div class="profile-summary-grid">${summary.map(([label,value,target])=>`<button class="summary-button" data-profile-summary="${target}" type="button"><strong>${value}</strong><span>${safe(label)}</span></button>`).join('')}</div><div class="profile-section-title"><div><h3>Account details</h3><p>Information stored securely in your TREVORA profile.</p></div></div><div class="profile-details-grid">${detailCell('Full name',account.name)}${detailCell('Role',titleCase(account.role))}${detailCell('Email',account.email)}${detailCell('Phone',account.phone)}${roleFields.map(([a,b])=>detailCell(a,b)).join('')}${detailCell('Address',details.address)}${detailCell('Joined',account.createdAt?new Date(account.createdAt).toLocaleDateString():'TREVORA member')}${detailCell('Status',titleCase(account.status))}</div><div class="panel" style="margin-top:14px"><span class="eyebrow">About</span><p>${safe(details.bio||'Add a bio to help the TREVORA community know you better.')}</p><div>${(Array.isArray(details.skills)?details.skills:[]).map(item=>`<span class="tag" style="margin:3px">${safe(item)}</span>`).join('')}</div></div>`;
     }
     if(profileTab==='content'){
@@ -624,7 +824,7 @@
     if(profileTab==='saved'){const list=allListings().filter(item=>appState.saved.includes(String(item.id)));return `<div class="profile-section-title"><div><h3>Saved Items</h3><p>Open or remove anything you bookmarked.</p></div></div><div class="feature-list">${list.length?list.map(featureRow).join(''):'<div class="empty-state"><h3>No saved items yet</h3></div>'}</div>`;}
     if(profileTab==='reviews')return `<div class="profile-section-title"><div><h3>Reviews & Ratings</h3><p>Average rating ${profilePayload.rating||'New'} from ${profilePayload.reviewCount||0} reviews.</p></div></div>${(profilePayload.reviews||[]).map(review=>`<div class="review-card"><span class="avatar">${safe(review.reviewer_name[0])}</span><div><strong>${safe(review.reviewer_name)}</strong><div class="review-stars">${'★'.repeat(Number(review.rating))}</div><p>${safe(review.comment)}</p></div><time>${safe(relativeTime(review.created_at))}</time></div>`).join('')||'<div class="empty-state"><span>'+icon('star')+'</span><h3>No reviews yet</h3><p>Your community feedback will appear here.</p></div>'}`;
     if(profileTab==='settings')return renderProfileSettings(details);
-    if(profileTab==='security')return `<div class="profile-section-title"><div><h3>Security</h3><p>Change your password using verified credentials.</p></div></div><form id="passwordForm" class="profile-form-grid"><label>Current password<input id="currentPassword" type="password" required autocomplete="current-password"></label><label>New password<input id="newPassword" type="password" required minlength="8" autocomplete="new-password"></label><label>Confirm new password<input id="confirmNewPassword" type="password" required minlength="8" autocomplete="new-password"></label><div class="full"><button class="button primary" type="submit">Change password</button></div></form><div class="security-zone"><h3>Account actions</h3><p style="color:var(--muted);font-size:.75rem">Deactivation signs you out and disables access. Account deletion is a recoverable soft-delete handled by an administrator.</p><div class="photo-editor-actions"><button class="button secondary" data-account-action="deactivate" type="button">Deactivate account</button><button class="button danger" data-account-action="delete_account" type="button">Delete account</button></div></div>`;
+    if(profileTab==='security')return `<div class="profile-section-title"><div><h3>Security</h3><p>Change your password using verified credentials.</p></div></div><form id="passwordForm" class="profile-form-grid"><label>Current password<input id="currentPassword" type="password" required autocomplete="current-password"></label><label>New password<input id="newPassword" type="password" required minlength="8" autocomplete="new-password"></label><label>Confirm new password<input id="confirmNewPassword" type="password" required minlength="8" autocomplete="new-password"></label><div class="full"><button class="button primary" type="submit">Change password</button></div></form><div class="security-zone"><h3>Account actions</h3>${account.role==='admin'?`<p class="admin-editor-note">${icon('shield')} Administrator self-deactivation is disabled to prevent the platform from losing its final management account.</p>`:`<p style="color:var(--muted);font-size:.75rem">Deactivation signs you out and disables access. Account deletion is a recoverable soft-delete handled by an administrator.</p><div class="photo-editor-actions"><button class="button secondary" data-account-action="deactivate" type="button">Deactivate account</button><button class="button danger" data-account-action="delete_account" type="button">Delete account</button></div>`}</div>`;
     return '';
   }
 
@@ -636,11 +836,11 @@
 
   function renderProfileSettings(details){
     const notificationSettings=roleNotificationTypes().filter(([id])=>id!=='all').map(([id,label])=>`<div class="setting-row"><div><h3>${safe(label)}</h3><p>Receive ${safe(label.toLowerCase())} notifications.</p></div><label class="switch"><input data-notification-pref="${id}" type="checkbox" ${appState.notificationPrefs?.[id]!==false?'checked':''}><span></span></label></div>`).join('');
-    return `<div class="profile-section-title"><div><h3>Profile Settings</h3><p>Appearance changes affect the complete TREVORA website.</p></div></div><div class="setting-row"><div><h3>Light theme</h3><p>Use a bright liquid-glass interface.</p></div><label class="switch"><input id="themeToggle" type="checkbox" ${appState.theme==='light'?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Compact density</h3><p>Show more content in less space.</p></div><label class="switch"><input id="compactToggle" type="checkbox" ${appState.compact?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Reduced motion</h3><p>Minimize interface animation.</p></div><label class="switch"><input id="motionToggle" type="checkbox" ${appState.reducedMotion?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Text size</h3><p>Choose your reading size.</p></div><select id="textSizeSelect" style="width:150px;margin:0"><option value="15" ${appState.textSize==15?'selected':''}>Small</option><option value="16" ${appState.textSize==16?'selected':''}>Default</option><option value="18" ${appState.textSize==18?'selected':''}>Large</option></select></div><div class="section-title"><h3>Notification categories</h3></div>${notificationSettings}<div class="section-title"><h3>Privacy</h3></div><div class="setting-row"><div><h3>Phone visibility</h3><p>Allow members to see your phone number.</p></div><label class="switch"><input id="phoneVisibility" type="checkbox" ${details.phoneVisible?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Email visibility</h3><p>Allow members to see your email.</p></div><label class="switch"><input id="emailVisibility" type="checkbox" ${details.emailVisible?'checked':''}><span></span></label></div>`;
+    return `<div class="profile-section-title"><div><h3>Profile Settings</h3><p>Appearance changes affect the complete TREVORA website.</p></div></div><div class="setting-row"><div><h3>Light theme</h3><p>Use a bright liquid-glass interface.</p></div><label class="switch"><input data-theme-toggle type="checkbox" ${appState.theme==='light'?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Compact density</h3><p>Show more content in less space.</p></div><label class="switch"><input id="compactToggle" type="checkbox" ${appState.compact?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Reduced motion</h3><p>Minimize interface animation.</p></div><label class="switch"><input id="motionToggle" type="checkbox" ${appState.reducedMotion?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Text size</h3><p>Choose your reading size.</p></div><select id="textSizeSelect" style="width:150px;margin:0"><option value="15" ${appState.textSize==15?'selected':''}>Small</option><option value="16" ${appState.textSize==16?'selected':''}>Default</option><option value="18" ${appState.textSize==18?'selected':''}>Large</option></select></div><div class="section-title"><h3>Notification categories</h3></div>${notificationSettings}<div class="section-title"><h3>Owner contact privacy</h3></div><div class="setting-row"><div><h3>Phone visibility</h3><p>Let signed-in members call you from your active listings.</p></div><label class="switch"><input id="phoneVisibility" type="checkbox" ${details.phoneVisible!==false?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Email visibility</h3><p>Let signed-in members email you from your active listings.</p></div><label class="switch"><input id="emailVisibility" type="checkbox" ${details.emailVisible!==false?'checked':''}><span></span></label></div>`;
   }
 
   function renderSettings() {
-    $('#mainContent').innerHTML = `${pageHead('Settings','Make TREVORA feel right for you.')}<section class="settings-layout"><aside class="panel settings-menu"><button class="active" type="button">Appearance</button><button data-nav="profile" type="button">Profile</button><button data-nav="notifications" type="button">Notifications</button><button data-nav="support" type="button">Safety & support</button></aside><div class="panel"><span class="eyebrow">Appearance</span><div class="setting-row"><div><h3>Light theme</h3><p>Use a bright, high-contrast interface.</p></div><label class="switch"><input id="themeToggle" type="checkbox" ${appState.theme==='light'?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Compact cards</h3><p>Show more information in less vertical space.</p></div><label class="switch"><input id="compactToggle" type="checkbox" ${appState.compact?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Reduce motion</h3><p>Disable interface animation and smooth movement.</p></div><label class="switch"><input id="motionToggle" type="checkbox" ${appState.reducedMotion?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Text size</h3><p>Choose the most comfortable reading size.</p></div><select id="textSizeSelect" style="width:150px;margin:0"><option value="15" ${appState.textSize==15?'selected':''}>Small</option><option value="16" ${appState.textSize==16?'selected':''}>Default</option><option value="18" ${appState.textSize==18?'selected':''}>Large</option></select></div><div class="setting-row"><div><h3>Session</h3><p>Sign out safely from this browser.</p></div><button class="button danger" data-action="logout" type="button">Sign out</button></div></div></section>`;
+    $('#mainContent').innerHTML = `${pageHead('Settings','Make TREVORA feel right for you.')}<section class="settings-layout"><aside class="panel settings-menu"><button class="active" type="button">Appearance</button><button data-nav="profile" type="button">Profile</button><button data-nav="notifications" type="button">Notifications</button><button data-nav="support" type="button">Safety & support</button></aside><div class="panel"><span class="eyebrow">Appearance</span><div class="setting-row"><div><h3>Light theme</h3><p>Use a bright, high-contrast interface.</p></div><label class="switch"><input data-theme-toggle type="checkbox" ${appState.theme==='light'?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Compact cards</h3><p>Show more information in less vertical space.</p></div><label class="switch"><input id="compactToggle" type="checkbox" ${appState.compact?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Reduce motion</h3><p>Disable interface animation and smooth movement.</p></div><label class="switch"><input id="motionToggle" type="checkbox" ${appState.reducedMotion?'checked':''}><span></span></label></div><div class="setting-row"><div><h3>Text size</h3><p>Choose the most comfortable reading size.</p></div><select id="textSizeSelect" style="width:150px;margin:0"><option value="15" ${appState.textSize==15?'selected':''}>Small</option><option value="16" ${appState.textSize==16?'selected':''}>Default</option><option value="18" ${appState.textSize==18?'selected':''}>Large</option></select></div><div class="setting-row"><div><h3>Session</h3><p>Sign out safely from this browser.</p></div><button class="button danger" data-action="logout" type="button">Sign out</button></div></div></section>`;
   }
 
   function renderSupport() {
@@ -648,7 +848,7 @@
   }
 
   function renderAbout() {
-    $('#mainContent').innerHTML = `${pageHead('About TREVORA','A student-first ecosystem designed around real campus life.')}<section class="hero" style="background-image:linear-gradient(90deg,rgba(2,25,47,.96),rgba(2,25,47,.32)),url('assets/images/campus.jpg')"><div class="hero-content"><span class="eyebrow">Our purpose</span><h1>Opportunity belongs within reach.</h1><p>TREVORA brings trusted discovery, exchange, support, mobility, community, and career growth into one thoughtfully connected university platform.</p></div></section><div class="section-title"><h2>What we believe</h2></div><section class="quick-grid"><div class="quick-card"><span class="q-icon">✓</span><h3>Trust by design</h3><p>Clear roles, secure accounts, and responsible community tools.</p></div><div class="quick-card"><span class="q-icon">♧</span><h3>Built for belonging</h3><p>A useful place for every university community member.</p></div><div class="quick-card"><span class="q-icon">↗</span><h3>Real momentum</h3><p>Practical paths from campus needs to future opportunity.</p></div><div class="quick-card"><span class="q-icon">◈</span><h3>One ecosystem</h3><p>Connected experiences instead of disconnected portals.</p></div></section>`;
+    $('#mainContent').innerHTML = `${pageHead('About TREVORA','Opportunity belongs within reach. TREVORA connects trusted discovery, exchange, support, mobility, community, and career growth in one student-first university ecosystem.')}<div class="section-title"><h2>What we believe</h2></div><section class="quick-grid"><div class="quick-card"><span class="q-icon">✓</span><h3>Trust by design</h3><p>Clear roles, secure accounts, and responsible community tools.</p></div><div class="quick-card"><span class="q-icon">♧</span><h3>Built for belonging</h3><p>A useful place for every university community member.</p></div><div class="quick-card"><span class="q-icon">↗</span><h3>Real momentum</h3><p>Practical paths from campus needs to future opportunity.</p></div><div class="quick-card"><span class="q-icon">◈</span><h3>One ecosystem</h3><p>Connected experiences instead of disconnected portals.</p></div></section>`;
   }
 
   const adminDate = value => value ? new Date(String(value).replace(' ','T')).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}) : 'Not recorded';
@@ -658,21 +858,78 @@
   const adminQuick = (id,iconName,title,copy,count='') => `<button class="admin-quick-card" data-nav="${id}" type="button"><span class="admin-quick-icon">${icon(iconName)}</span><span><strong>${safe(title)}</strong><small>${safe(copy)}</small></span>${count!==''?`<b>${safe(count)}</b>`:''}</button>`;
   const adminFilterQuick = (attribute,value,iconName,title,count,active=false) => `<button class="admin-quick-card compact ${active?'active':''}" ${attribute}="${safe(value)}" type="button"><span class="admin-quick-icon">${icon(iconName)}</span><span><strong>${safe(title)}</strong><small>${safe(count)} records</small></span></button>`;
   const maxValue = rows => Math.max(1,...rows.map(row=>Number(row.total)||0));
+  const formatMetric = value => new Intl.NumberFormat(undefined,{notation:Number(value)>=10000?'compact':'standard',maximumFractionDigits:1}).format(Number(value)||0);
+  const formatChartDay = value => messageDate(`${value}T00:00:00`).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const analyticsTotals = (rows, keys) => Object.fromEntries(keys.map(key=>[key,rows.reduce((sum,row)=>sum+(Number(row[key])||0),0)]));
+
+  function analyticsKpi(key, title, iconName, data, note) {
+    const metric=data?.[key]||{},current=Number(metric.current)||0,previous=Number(metric.previous)||0,delta=metric.delta;
+    const comparison = metric.previous === undefined ? safe(note||'Current open queue') : delta===null ? (current>0?'New activity':'No previous activity') : `${Number(delta)>0?'+':''}${safe(delta)}% vs previous ${adminAnalyticsFilters.range} days`;
+    const deltaClass=metric.previous===undefined||delta===null?'neutral':Number(delta)>0?'up':Number(delta)<0?'down':'neutral';
+    return `<article class="analytics-kpi"><span class="analytics-kpi-icon">${icon(iconName)}</span><div><small>${safe(title)}</small><strong>${formatMetric(current)}</strong><span class="analytics-kpi-delta ${deltaClass}">${comparison}</span></div><span class="analytics-kpi-previous">${metric.previous===undefined?safe(note||'Open now'):`Previous ${formatMetric(previous)}`}</span></article>`;
+  }
+
+  function renderTrendChart(id,title,copy,rows,series) {
+    const width=760,height=270,left=44,right=18,top=22,bottom=40,plotWidth=width-left-right,plotHeight=height-top-bottom;
+    const dataMaximum=Math.max(0,...rows.flatMap(row=>series.map(item=>Number(row[item.key])||0))),maximum=dataMaximum<=4?4:Math.ceil(dataMaximum/4)*4;
+    const x=index=>left+(rows.length<=1?plotWidth/2:index*(plotWidth/(rows.length-1)));
+    const y=value=>top+plotHeight-(Number(value)||0)/maximum*plotHeight;
+    const grid=[0,.25,.5,.75,1].map(ratio=>{const gy=top+plotHeight-ratio*plotHeight;return `<g><line class="chart-grid-line" x1="${left}" x2="${width-right}" y1="${gy}" y2="${gy}"/><text class="chart-axis-label" x="${left-8}" y="${gy+4}" text-anchor="end">${formatMetric(Math.round(maximum*ratio))}</text></g>`;}).join('');
+    const paths=series.map((item,seriesIndex)=>{const points=rows.map((row,index)=>`${x(index).toFixed(2)},${y(row[item.key]).toFixed(2)}`);const line=points.length?`M${points.join(' L')}`:'';const area=seriesIndex===0&&points.length?`M${x(0)},${top+plotHeight} L${points.join(' L')} L${x(rows.length-1)},${top+plotHeight} Z`:'';const dots=rows.map((row,index)=>`<circle class="chart-point ${safe(item.className)}" cx="${x(index)}" cy="${y(row[item.key])}" r="3.5"><title>${safe(formatChartDay(row.day))}: ${safe(item.label)} ${safe(row[item.key])}</title></circle>`).join('');return `${area?`<path class="chart-area ${safe(item.className)}" d="${area}"/>`:''}<path class="chart-line ${safe(item.className)}" d="${line}"/>${dots}`;}).join('');
+    const ticks=rows.length?[0,Math.floor((rows.length-1)/2),rows.length-1].filter((value,index,array)=>array.indexOf(value)===index).map(index=>`<text class="chart-axis-label" x="${x(index)}" y="${height-10}" text-anchor="${index===0?'start':index===rows.length-1?'end':'middle'}">${safe(formatChartDay(rows[index].day))}</text>`).join(''):'';
+    const totals=analyticsTotals(rows,series.map(item=>item.key));
+    const summary=series.map(item=>`${item.label}: ${formatMetric(totals[item.key])}`).join(' · ');
+    return `<figure class="panel chart-figure"><figcaption class="chart-figure-head"><div><span class="eyebrow">SELECTED PERIOD</span><h2 id="${id}Title">${safe(title)}</h2><p id="${id}Description">${safe(copy)} ${safe(summary)}.</p></div><div class="chart-legend">${series.map(item=>`<span><i class="${safe(item.className)}"></i>${safe(item.label)}</span>`).join('')}</div></figcaption>${rows.length?`<div class="chart-scroll"><svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="${id}Title" aria-describedby="${id}Description" preserveAspectRatio="none">${grid}${paths}${ticks}</svg></div>`:`<div class="analytics-empty"><strong>No activity in this period</strong><p>Choose a wider date range to look further back.</p><button class="mini-action" data-analytics-range="90" type="button">Show 90 days</button></div>`}</figure>`;
+  }
+
+  function renderRankedBars(rows) {
+    const maximum=Math.max(1,...rows.map(row=>Number(row.total)||0)),total=rows.reduce((sum,row)=>sum+(Number(row.total)||0),0);
+    return `<figure class="panel chart-figure"><figcaption class="chart-figure-head"><div><span class="eyebrow">CURRENT SNAPSHOT</span><h2>Content by module</h2><p>Every non-deleted listing, ranked by module. Select a row to manage it.</p></div></figcaption><div class="chart-ranked-list">${rows.map(row=>{const percent=total?Math.round(Number(row.total)/total*100):0,width=Number(row.total)>0?Number(row.total)/maximum*100:0;return `<button class="chart-ranked-button" data-analytics-module="${safe(row.module)}" type="button" aria-label="Open ${safe(modules[row.module]?.title||titleCase(row.module))}: ${safe(row.total)} listings, ${percent} percent"><span><strong>${safe(modules[row.module]?.title||titleCase(row.module))}</strong><small>${safe(row.active)} active · ${safe(row.hidden)} hidden · ${safe(Number(row.sold)+Number(row.closed))} completed</small></span><b>${safe(row.total)}</b><i class="chart-ranked-track"><span class="chart-ranked-fill" style="width:${width}%"></span></i></button>`;}).join('')}</div></figure>`;
+  }
+
+  function renderDashboardModules(rows) {
+    const maximum=Math.max(1,...rows.map(row=>Number(row.total)||0));
+    return `<figure class="panel chart-figure dashboard-module-chart"><figcaption class="chart-figure-head"><div><span class="eyebrow">CONTENT ACTIVITY</span><h2>Active listings by module</h2><p>Only content currently live to members.</p></div><button class="mini-action" data-nav="admin-analytics" type="button">Full analytics →</button></figcaption><div class="chart-ranked-list">${rows.length?rows.map(row=>{const width=Number(row.total)>0?Number(row.total)/maximum*100:0;return `<button class="chart-ranked-button compact" data-analytics-module="${safe(row.module)}" data-analytics-scope="all" type="button"><span><strong>${safe(modules[row.module]?.title||titleCase(row.module))}</strong></span><b>${safe(row.total)}</b><i class="chart-ranked-track"><span class="chart-ranked-fill" style="width:${width}%"></span></i></button>`;}).join(''):'<div class="analytics-empty"><strong>No active listings yet</strong><p>Published listings will appear here.</p></div>'}</div></figure>`;
+  }
+
+  function renderRoleDonut(rows) {
+    const total=rows.reduce((sum,row)=>sum+(Number(row.total)||0),0),colors=['#20cbd0','#efbb4f','#c986ff'];let cursor=0;
+    const stops=rows.map((row,index)=>{const start=cursor,end=total?cursor+Number(row.total)/total*100:cursor;cursor=end;return `${colors[index]} ${start}% ${end}%`;}).join(',');
+    return `<figure class="panel chart-figure"><figcaption class="chart-figure-head"><div><span class="eyebrow">CURRENT SNAPSHOT</span><h2>Account composition</h2><p>All active and managed non-admin accounts by role.</p></div></figcaption><div class="chart-donut-layout"><div class="chart-donut" style="--donut:${total?`conic-gradient(${stops})`:'conic-gradient(var(--line) 0 100%)'}" role="img" aria-label="${safe(rows.map(row=>`${titleCase(row.role)} ${row.total}`).join(', ')||'No accounts')}"><span><strong>${formatMetric(total)}</strong><small>accounts</small></span></div><div class="chart-donut-legend">${rows.map((row,index)=>{const percent=total?Math.round(Number(row.total)/total*100):0;return `<button data-analytics-role="${safe(row.role)}" type="button" aria-label="View ${safe(titleCase(row.role))} users: ${safe(row.total)}, ${percent} percent"><i style="--legend-color:${colors[index]}"></i><span>${safe(titleCase(row.role))}<small>${percent}% of accounts</small></span><b>${safe(row.total)}</b></button>`;}).join('')}</div></div></figure>`;
+  }
+
+  function renderStatusStack(title,copy,rows,type) {
+    const total=rows.reduce((sum,row)=>sum+(Number(row.total)||0),0),colors=['#ef6474','#efbb4f','#29c58c','#8195a4'];
+    return `<figure class="panel chart-figure"><figcaption class="chart-figure-head"><div><span class="eyebrow">CURRENT SNAPSHOT</span><h2>${safe(title)}</h2><p>${safe(copy)}</p></div><strong>${formatMetric(total)} total</strong></figcaption><div class="chart-status-stack" role="img" aria-label="${safe(rows.map(row=>`${titleCase(row.status)} ${row.total}`).join(', '))}">${rows.map((row,index)=>{const width=total?Number(row.total)/total*100:0;return `<span style="width:${width}%;--status-color:${colors[index]}" title="${safe(titleCase(row.status))}: ${safe(row.total)}"></span>`;}).join('')}</div><div class="chart-status-legend">${rows.map((row,index)=>`<button data-analytics-status="${safe(row.status)}" data-status-type="${safe(type)}" type="button"><i style="--legend-color:${colors[index]}"></i><span>${safe(titleCase(row.status))}</span><b>${safe(row.total)}</b></button>`).join('')}</div></figure>`;
+  }
+
+  function renderAnalyticsDataTable(rows) {
+    return `<details class="panel chart-data"><summary>View exact daily data</summary><p>Accessible values for the selected range and role. Today may be a partial day.</p><div class="admin-table-scroll"><table class="data-table chart-data-table"><thead><tr><th>Date</th><th>Users</th><th>Content</th><th>Messages</th><th>Interactions</th><th>Reports</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${safe(formatChartDay(row.day))}</td><td>${safe(row.users)}</td><td>${safe(row.content)}</td><td>${safe(row.messages)}</td><td>${safe(row.interactions)}</td><td>${safe(row.reports)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  }
+
+  function csvCell(value) {
+    let text=String(value??'');if(/^[=+\-@]/.test(text))text=`'${text}`;return `"${text.replace(/"/g,'""')}"`;
+  }
+
+  function downloadAnalyticsCsv() {
+    const data=adminCache.analytics;if(!data?.timeline?.length)return toast('No analytics data is ready to export.','error');
+    const rows=[['Date','New users','New content','Messages sent','Interactions','Reports'],...data.timeline.map(row=>[row.day,row.users,row.content,row.messages,row.interactions,row.reports])];
+    const blob=new Blob([`\uFEFF${rows.map(row=>row.map(csvCell).join(',')).join('\r\n')}`],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`trevora-analytics-${data.meta?.to||new Date().toISOString().slice(0,10)}-${data.meta?.range||30}-days.csv`;document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);toast('Analytics CSV downloaded.');
+  }
 
   async function renderAdmin() {
     adminLoading('Admin Dashboard','Your secure platform control center.');
     try {
       const data=await request(`${endpoints.admin}?view=dashboard`);adminCache.dashboard=data;
       const s=data.stats||{};
-      const stats=[['admin-users','users','Total Users',s.total_users||0],['admin-users','graduation-cap','Students',s.students||0],['admin-users','briefcase','Companies',s.companies||0],['admin-users','globe','Public Users',s.public_users||0],['admin-content','layers','All Content',s.total_content||0],['admin-content','shopping-bag','Marketplace',s.marketplace||0],['admin-content','briefcase','Internships',s.internships||0],['admin-reports','flag','Open Reports',s.reports||0],['admin-support','lifebuoy','Open Tickets',s.tickets||0]];
-      const growthMax=maxValue(data.growth||[]),moduleMax=maxValue(data.modules||[]);
+      const stats=[['admin-users','users','Total Users',s.total_users||0,''],['admin-users','graduation-cap','Students',s.students||0,''],['admin-users','briefcase','Companies',s.companies||0,''],['admin-users','globe','Public Users',s.public_users||0,''],['admin-content','layers','All Content',s.total_content||0,'all'],['admin-content','graduation-cap','Student Uploads',s.student_content||0,'student'],['admin-content','briefcase','Company Uploads',s.company_content||0,'company'],['admin-content','globe','Public Uploads',s.public_content||0,'public'],['admin-media','camera','Media Files',s.media_total||0,''],['admin-reports','flag','Open Reports',s.reports||0,''],['admin-support','lifebuoy','Open Tickets',s.tickets||0,'']];
       const recentUsers=(data.recentUsers||[]).map(row=>`<tr><td><button class="admin-link" data-admin-user="${row.id}" type="button">${safe(row.full_name)}</button><small>${safe(row.email)}</small></td><td>${adminStatus(row.role)}</td><td>${adminStatus(row.status)}</td><td>${safe(relativeTime(row.created_at))}</td></tr>`).join('');
-      const recentContent=(data.recentContent||[]).map(row=>`<tr><td><button class="admin-link" data-admin-content="${row.id}" type="button">${safe(row.title)}</button><small>${safe(row.owner)}</small></td><td>${safe(modules[row.module]?.title||titleCase(row.module))}</td><td>${adminStatus(row.status)}</td><td>${safe(relativeTime(row.created_at))}</td></tr>`).join('');
+      const recentContent=(data.recentContent||[]).map(row=>`<tr><td><button class="admin-link" data-admin-content="${row.id}" type="button">${safe(row.title)}</button><small>${safe(row.owner)} · ${safe(titleCase(row.owner_role))}</small></td><td>${safe(modules[row.module]?.title||titleCase(row.module))}</td><td>${adminStatus(row.status)}</td><td>${safe(relativeTime(row.created_at))}</td></tr>`).join('');
       $('#mainContent').innerHTML=`${pageHead('Admin Dashboard',`Good to see you, ${user?.name||'Administrator'}. Here is the live platform overview.`, '<button class="button primary" data-nav="admin-notices" type="button">'+icon('bell-ring')+' Create notice</button>')}
-        <section class="admin-overview-grid">${stats.map(([nav,ic,label,value])=>`<button class="admin-stat-card" data-nav="${nav}" type="button"><span>${icon(ic)}</span><div><strong>${safe(value)}</strong><small>${safe(label)}</small></div><b>View →</b></button>`).join('')}</section>
+        <section class="admin-overview-grid">${stats.map(([nav,ic,label,value,role])=>`<button class="admin-stat-card" ${role?`data-admin-dashboard-role="${safe(role)}"`:`data-nav="${nav}"`} type="button"><span>${icon(ic)}</span><div><strong>${safe(value)}</strong><small>${safe(label)}</small></div><b>View →</b></button>`).join('')}</section>
         <div class="section-title"><h2>Quick management</h2><p>Open a complete management workspace</p></div>
-        <section class="admin-quick-grid">${adminQuick('admin-users','users','Manage Users','Accounts, roles and access')}${adminQuick('admin-content','layers','Manage Content','Moderate every module')}${adminQuick('admin-notices','bell-ring','Opening Notices','Create, schedule and pin')}${adminQuick('announcements','megaphone','Announcements','Send targeted updates')}${adminQuick('admin-reports','flag','Reports & Safety','Review safety cases')}${adminQuick('admin-support','lifebuoy','Support Tickets','Reply and resolve')}${adminQuick('admin-analytics','chart','Analytics','Growth and engagement')}${adminQuick('admin-settings','settings','System Settings','Platform configuration')}</section>
-        <section class="admin-chart-grid"><article class="panel admin-chart"><header><div><span class="eyebrow">USER GROWTH</span><h2>Last 7 days</h2></div><span class="status-pill">Database live</span></header><div class="bar-chart">${(data.growth||[]).length?(data.growth||[]).map(row=>`<div><span style="height:${Math.max(8,Math.round(Number(row.total)/growthMax*100))}%"></span><b>${safe(row.total)}</b><small>${safe(new Date(row.day).toLocaleDateString(undefined,{weekday:'short'}))}</small></div>`).join(''):'<p>No registrations in this period.</p>'}</div></article><article class="panel admin-chart"><header><div><span class="eyebrow">CONTENT ACTIVITY</span><h2>Live modules</h2></div></header><div class="horizontal-bars">${(data.modules||[]).length?(data.modules||[]).map(row=>`<div><label><span>${safe(modules[row.module]?.title||titleCase(row.module))}</span><b>${safe(row.total)}</b></label><i><span style="width:${Math.max(4,Math.round(Number(row.total)/moduleMax*100))}%"></span></i></div>`).join(''):'<p>No database content yet.</p>'}</div></article></section>
+        <section class="admin-quick-grid">${adminQuick('admin-users','users','Manage Users','Accounts, roles and access')}${adminQuick('admin-content','layers','Manage Content','Edit and moderate every module')}${adminQuick('admin-media','camera','Manage Media','Review every uploaded image')}${adminQuick('admin-notices','bell-ring','Opening Notices','Create, schedule and pin')}${adminQuick('announcements','megaphone','Announcements','Send targeted updates')}${adminQuick('admin-reports','flag','Reports & Safety','Review safety cases')}${adminQuick('admin-support','lifebuoy','Support Tickets','Reply and resolve')}${adminQuick('admin-analytics','chart','Analytics','Growth and engagement')}${adminQuick('admin-settings','settings','System Settings','Platform configuration')}</section>
+        <section class="admin-chart-grid">${renderTrendChart('dashboardGrowth','7-day member growth','Daily new registrations, including zero-activity days.',(data.growth||[]).map(row=>({day:row.day,users:Number(row.total)||0})),[{key:'users',label:'New users',className:'series-teal'}])}${renderDashboardModules(data.modules||[])}</section>
         <section class="admin-recent-grid"><article class="panel admin-table-card"><header><div><span class="eyebrow">RECENT REGISTRATIONS</span><h2>New users</h2></div><button class="mini-action" data-nav="admin-users" type="button">View all →</button></header><div class="admin-table-scroll"><table class="data-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead><tbody>${recentUsers||`<tr><td colspan="4">No registrations yet.</td></tr>`}</tbody></table></div></article><article class="panel admin-table-card"><header><div><span class="eyebrow">RECENT CONTENT</span><h2>Latest posts</h2></div><button class="mini-action" data-nav="admin-content" type="button">View all →</button></header><div class="admin-table-scroll"><table class="data-table"><thead><tr><th>Content</th><th>Module</th><th>Status</th><th>Posted</th></tr></thead><tbody>${recentContent||`<tr><td colspan="4">No content yet.</td></tr>`}</tbody></table></div></article></section>
         <section class="admin-activity-strip">${adminQuick('admin-reports','flag','Recent Reports','Safety cases requiring review',(data.recentReports||[]).length)}${adminQuick('admin-support','lifebuoy','Recent Support','Customer requests',(data.recentTickets||[]).length)}${adminQuick('admin-audit','scroll','Admin Activity','Immutable action history',(data.recentAudit||[]).length)}</section>`;
     }catch(error){$('#mainContent').innerHTML=`${pageHead('Admin Dashboard','Secure control center')}<section class="panel">${adminEmpty('Dashboard unavailable',error.message)}</section>`;}
@@ -681,17 +938,29 @@
   async function renderAdminUsers(){
     adminLoading('User Management','Search, inspect and manage account access.');
     try{const params=new URLSearchParams({view:'users',...adminFilters});const data=await request(`${endpoints.admin}?${params}`);adminCache.users=data.users||[];
-      const counts={all:data.count||0,student:adminCache.users.filter(x=>x.role==='student').length,company:adminCache.users.filter(x=>x.role==='company').length,public:adminCache.users.filter(x=>x.role==='public').length,active:adminCache.users.filter(x=>x.status==='active').length,suspended:adminCache.users.filter(x=>x.status==='suspended').length,blocked:adminCache.users.filter(x=>x.status==='blocked').length};
-      const rows=adminCache.users.map(row=>{const org=row.profile?.university||row.profile?.companyName||'Not provided';return `<tr><td><span class="admin-user-cell"><span class="avatar">${safe(row.full_name.charAt(0))}</span><span><button class="admin-link" data-admin-user="${row.id}" type="button">${safe(row.full_name)}</button><small>#${row.id} · ${safe(row.email)}</small></span></span></td><td>${adminStatus(row.role)}</td><td>${safe(org)}</td><td>${adminStatus(row.status)}</td><td>${safe(adminDate(row.created_at))}</td><td>${safe(row.last_active?relativeTime(row.last_active):'Never')}</td><td><div class="admin-row-actions"><button class="mini-action" data-admin-user="${row.id}" type="button">${icon('eye')} View</button><button class="mini-action" data-admin-confirm="user_status" data-id="${row.id}" data-status="${row.status==='active'?'suspended':'active'}" data-title="${row.status==='active'?'Suspend':'Reactivate'} ${safe(row.full_name)}" type="button">${row.status==='active'?'Suspend':'Reactivate'}</button></div></td></tr>`}).join('');
+      const summary=data.summary||{},counts={all:summary.total||0,student:summary.students||0,company:summary.companies||0,public:summary.public_users||0,active:summary.active||0,suspended:summary.suspended||0,blocked:summary.blocked||0};
+      const rows=adminCache.users.map(row=>{const org=row.profile?.university||row.profile?.companyName||'Not provided';return `<tr><td><span class="admin-user-cell"><span class="avatar">${safe(row.full_name.charAt(0))}</span><span><button class="admin-link" data-admin-user="${row.id}" type="button">${safe(row.full_name)}</button><small>#${row.id} · ${safe(row.email)}</small></span></span></td><td>${adminStatus(row.role)}</td><td>${safe(org)}<small>${safe(row.content_count||0)} content records</small></td><td>${adminStatus(row.status)}</td><td>${safe(adminDate(row.created_at))}</td><td>${safe(row.last_active?relativeTime(row.last_active):'Never')}</td><td><div class="admin-row-actions"><button class="mini-action" data-admin-user="${row.id}" type="button">${icon('eye')} View</button><button class="mini-action" data-admin-user-edit="${row.id}" type="button">${icon('pencil')} Edit</button><button class="mini-action" data-admin-confirm="user_status" data-id="${row.id}" data-status="${row.status==='active'?'suspended':'active'}" data-title="${row.status==='active'?'Suspend':'Reactivate'} ${safe(row.full_name)}" type="button">${row.status==='active'?'Suspend':'Reactivate'}</button></div></td></tr>`}).join('');
       $('#mainContent').innerHTML=`${pageHead('User Management','Role-aware account control with protected moderation actions.')}<section class="admin-filter-cards">${adminFilterQuick('data-admin-role','all','users','All Users',counts.all,adminFilters.role==='all')}${adminFilterQuick('data-admin-role','student','graduation-cap','Students',counts.student,adminFilters.role==='student')}${adminFilterQuick('data-admin-role','company','briefcase','Companies',counts.company,adminFilters.role==='company')}${adminFilterQuick('data-admin-role','public','globe','Public Users',counts.public,adminFilters.role==='public')}${adminFilterQuick('data-admin-status','active','check','Active',counts.active,adminFilters.status==='active')}${adminFilterQuick('data-admin-status','suspended','flag','Suspended',counts.suspended,adminFilters.status==='suspended')}${adminFilterQuick('data-admin-status','blocked','shield','Blocked',counts.blocked,adminFilters.status==='blocked')}</section><section class="panel admin-data-panel"><div class="admin-toolbar"><input id="adminSearch" type="search" value="${safe(adminFilters.q)}" placeholder="Search name, email or user ID…"><select id="adminRoleFilter"><option value="all">All roles</option><option value="student" ${adminFilters.role==='student'?'selected':''}>Students</option><option value="company" ${adminFilters.role==='company'?'selected':''}>Companies</option><option value="public" ${adminFilters.role==='public'?'selected':''}>Public</option></select><select id="adminStatusFilter"><option value="all">All status</option>${['active','suspended','blocked','deactivated','pending'].map(x=>`<option value="${x}" ${adminFilters.status===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select><select id="adminSort"><option value="newest" ${adminFilters.sort==='newest'?'selected':''}>Newest</option><option value="oldest" ${adminFilters.sort==='oldest'?'selected':''}>Oldest</option><option value="name" ${adminFilters.sort==='name'?'selected':''}>Name A–Z</option></select></div><div class="admin-result-count"><strong>${data.count||0}</strong> users found</div><div class="admin-table-scroll"><table class="data-table admin-data-table"><thead><tr><th>User</th><th>Role</th><th>University / Company</th><th>Status</th><th>Registered</th><th>Last Active</th><th>Actions</th></tr></thead><tbody>${rows||`<tr><td colspan="7">${adminEmpty('No matching users','Change the search or filters and try again.')}</td></tr>`}</tbody></table></div></section>`;
     }catch(error){toast(error.message,'error');}
   }
 
   async function renderAdminContent(){
     adminLoading('Content Management','Monitor user-generated content after automatic publishing.');
-    try{const params=new URLSearchParams({view:'content',q:adminFilters.q,module:adminFilters.module,status:adminFilters.status,sort:adminFilters.sort});const data=await request(`${endpoints.admin}?${params}`);adminCache.content=data.content||[];const moduleCounts=Object.fromEntries(Object.keys(modules).map(id=>[id,adminCache.content.filter(x=>x.module===id).length]));
-      const rows=adminCache.content.map(row=>`<tr><td><span class="admin-content-cell">${row.image?`<img src="${safe(row.image)}" alt="" onerror="this.remove()">`:`<span>${icon(modules[row.module]?.icon||'layers')}</span>`}<span><button class="admin-link" data-admin-content="${row.id}" type="button">${safe(row.title)}</button><small>#${row.id} · ${safe(row.owner)}</small></span></span></td><td>${safe(modules[row.module]?.title||titleCase(row.module))}<small>${safe(row.category)}</small></td><td>${safe(row.price||'Contact')}</td><td>${adminStatus(row.status)}</td><td><span class="report-count ${Number(row.report_count)>0?'has-reports':''}">${safe(row.report_count)} reports</span></td><td>${safe(relativeTime(row.created_at))}</td><td><div class="admin-row-actions"><button class="mini-action" data-admin-content="${row.id}" type="button">View</button><button class="mini-action" data-admin-confirm="listing_status" data-id="${row.id}" data-status="${row.status==='hidden'?'active':'hidden'}" data-title="${row.status==='hidden'?'Restore':'Hide'} content" type="button">${row.status==='hidden'?'Restore':'Hide'}</button></div></td></tr>`).join('');
-      $('#mainContent').innerHTML=`${pageHead('Content Management','Users publish after validation; administrators monitor safety and quality.')}<section class="admin-filter-cards">${adminFilterQuick('data-admin-module','all','layers','All Content',data.count||0,adminFilters.module==='all')}${Object.keys(modules).map(id=>adminFilterQuick('data-admin-module',id,modules[id].icon,modules[id].title,moduleCounts[id]||0,adminFilters.module===id)).join('')}</section><section class="panel admin-data-panel"><div class="admin-toolbar"><input id="adminSearch" type="search" value="${safe(adminFilters.q)}" placeholder="Search title, category or owner…"><select id="adminModuleFilter"><option value="all">All modules</option>${Object.keys(modules).map(id=>`<option value="${id}" ${adminFilters.module===id?'selected':''}>${safe(modules[id].title)}</option>`).join('')}</select><select id="adminStatusFilter"><option value="all">All status</option>${['active','hidden','sold','closed'].map(x=>`<option value="${x}" ${adminFilters.status===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select><select id="adminSort"><option value="newest" ${adminFilters.sort==='newest'?'selected':''}>Newest</option><option value="oldest" ${adminFilters.sort==='oldest'?'selected':''}>Oldest</option><option value="title" ${adminFilters.sort==='title'?'selected':''}>Title A–Z</option></select></div><div class="admin-result-count"><strong>${data.count||0}</strong> content records</div><div class="admin-table-scroll"><table class="data-table admin-data-table"><thead><tr><th>Content</th><th>Module / Category</th><th>Price</th><th>Status</th><th>Reports</th><th>Posted</th><th>Actions</th></tr></thead><tbody>${rows||`<tr><td colspan="7">${adminEmpty('No matching content','Change the selected filters and try again.')}</td></tr>`}</tbody></table></div></section>`;
+    try{const params=new URLSearchParams({view:'content',q:adminFilters.q,module:adminFilters.module,status:adminFilters.status,role:adminFilters.role,owner:String(adminFilters.owner||0),sort:adminFilters.sort});const data=await request(`${endpoints.admin}?${params}`);adminCache.content=data.content||[];const summary=data.summary||{},moduleCounts=Object.fromEntries(Object.keys(modules).map(id=>[id,adminCache.content.filter(x=>x.module===id).length]));
+      const moderationButton=row=>row.status==='deleted'?`<button class="mini-action" data-admin-confirm="listing_status" data-id="${row.id}" data-status="active" data-title="Restore deleted content" type="button">Restore</button>`:row.status==='hidden'?`<button class="mini-action" data-admin-confirm="listing_status" data-id="${row.id}" data-status="active" data-title="Restore hidden content" type="button">Restore</button>`:`<button class="mini-action" data-admin-confirm="listing_status" data-id="${row.id}" data-status="hidden" data-title="Hide content" type="button">Hide</button>`;
+      const rows=adminCache.content.map(row=>`<tr><td><span class="admin-content-cell">${row.image?`<img src="${safe(row.image)}" alt="" onerror="this.remove()">`:`<span>${icon(modules[row.module]?.icon||'layers')}</span>`}<span><button class="admin-link" data-admin-content="${row.id}" type="button">${safe(row.title)}</button><small>#${row.id} · ${safe(row.owner)}</small></span></span></td><td>${adminStatus(row.owner_role)}<small>${safe(row.owner_email)}</small></td><td>${safe(modules[row.module]?.title||titleCase(row.module))}<small>${safe(row.category)}</small></td><td>${safe(row.price||'Contact')}</td><td>${adminStatus(row.status)}</td><td><span class="report-count ${Number(row.report_count)>0?'has-reports':''}">${safe(row.report_count)} reports</span></td><td>${safe(relativeTime(row.created_at))}</td><td><div class="admin-row-actions"><button class="mini-action" data-admin-content="${row.id}" type="button">View</button><button class="mini-action" data-admin-content-edit="${row.id}" type="button">${icon('pencil')} Edit</button>${moderationButton(row)}${row.status!=='deleted'?`<button class="mini-action danger-text" data-admin-confirm="listing_status" data-id="${row.id}" data-status="deleted" data-title="Delete content" type="button">Delete</button>`:''}</div></td></tr>`).join('');
+      const ownerContext=data.owner?`<div class="admin-owner-context"><span>${icon('user')} Showing uploads from <strong>${safe(data.owner.full_name)}</strong> (${safe(titleCase(data.owner.role))})</span><button class="mini-action" data-admin-owner-clear type="button">Clear owner filter</button></div>`:'';
+      $('#mainContent').innerHTML=`${pageHead('Content Management','Edit, review, hide, restore, or delete every Student, Company, and Public upload.')}<section class="admin-filter-cards">${adminFilterQuick('data-admin-role','all','layers','All Uploaders',summary.total||0,adminFilters.role==='all')}${adminFilterQuick('data-admin-role','student','graduation-cap','Student Uploads',summary.students||0,adminFilters.role==='student')}${adminFilterQuick('data-admin-role','company','briefcase','Company Uploads',summary.companies||0,adminFilters.role==='company')}${adminFilterQuick('data-admin-role','public','globe','Public Uploads',summary.public_users||0,adminFilters.role==='public')}${adminFilterQuick('data-admin-status','active','check','Active',summary.active||0,adminFilters.status==='active')}${adminFilterQuick('data-admin-status','hidden','shield','Hidden',summary.hidden||0,adminFilters.status==='hidden')}${adminFilterQuick('data-admin-status','deleted','trash','Deleted',summary.deleted||0,adminFilters.status==='deleted')}</section>${ownerContext}<section class="panel admin-data-panel"><div class="admin-toolbar"><input id="adminSearch" type="search" value="${safe(adminFilters.q)}" placeholder="Search title, owner, email, category or ID…"><select id="adminContentRoleFilter"><option value="all">All uploader roles</option><option value="student" ${adminFilters.role==='student'?'selected':''}>Students</option><option value="company" ${adminFilters.role==='company'?'selected':''}>Companies</option><option value="public" ${adminFilters.role==='public'?'selected':''}>Public</option></select><select id="adminModuleFilter"><option value="all">All modules</option>${Object.keys(modules).map(id=>`<option value="${id}" ${adminFilters.module===id?'selected':''}>${safe(modules[id].title)} (${moduleCounts[id]||0})</option>`).join('')}</select><select id="adminStatusFilter"><option value="all">All non-deleted status</option>${['active','hidden','sold','closed','deleted'].map(x=>`<option value="${x}" ${adminFilters.status===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select><select id="adminSort"><option value="newest" ${adminFilters.sort==='newest'?'selected':''}>Newest</option><option value="oldest" ${adminFilters.sort==='oldest'?'selected':''}>Oldest</option><option value="title" ${adminFilters.sort==='title'?'selected':''}>Title A–Z</option></select></div><div class="admin-result-count"><strong>${data.count||0}</strong> matching content records${data.shown<data.count?` · showing ${data.shown}`:''}</div><div class="admin-table-scroll"><table class="data-table admin-data-table"><thead><tr><th>Content</th><th>Uploader</th><th>Module / Category</th><th>Price</th><th>Status</th><th>Reports</th><th>Posted</th><th>Actions</th></tr></thead><tbody>${rows||`<tr><td colspan="8">${adminEmpty('No matching content','Change the selected filters and try again.')}</td></tr>`}</tbody></table></div></section>`;
+    }catch(error){toast(error.message,'error');}
+  }
+
+  const formatBytes=value=>{const bytes=Number(value)||0;if(bytes<1024)return `${bytes} B`;if(bytes<1048576)return `${(bytes/1024).toFixed(1)} KB`;return `${(bytes/1048576).toFixed(1)} MB`;};
+
+  async function renderAdminMedia(){
+    adminLoading('Media Uploads','Inspect and moderate every registered user image.');
+    try{const params=new URLSearchParams({view:'media',q:adminFilters.q,role:adminFilters.role,status:adminFilters.status,category:adminFilters.category});const data=await request(`${endpoints.admin}?${params}`);adminCache.media=data.media||[];adminCache.mediaCategories=data.categories||[];const summary=data.summary||{};
+      const rows=adminCache.media.map(row=>`<tr><td><button class="admin-media-thumb" data-admin-media="${row.id}" type="button" aria-label="View media #${row.id}"><img src="${endpoints.adminMedia}?id=${encodeURIComponent(row.id)}" alt="" onerror="this.style.display='none'"></button></td><td><button class="admin-link" data-admin-media="${row.id}" type="button">Upload #${row.id}</button><small>${safe(row.mime_type)} · ${safe(formatBytes(row.byte_size))} · ${safe(row.width)}×${safe(row.height)}</small></td><td><button class="admin-link" data-admin-owner-content="${row.user_id}" type="button">${safe(row.owner)}</button><small>${safe(titleCase(row.owner_role))} · ${safe(row.owner_email)}</small></td><td>${safe(titleCase(row.category))}<small>${row.related_type?safe(`${titleCase(row.related_type)} #${row.related_id||''}`):'Unattached upload'}</small></td><td>${adminStatus(row.status)}</td><td>${safe(adminDate(row.created_at))}</td><td><div class="admin-row-actions"><button class="mini-action" data-admin-media="${row.id}" type="button">View</button>${row.status==='active'?`<button class="mini-action" data-admin-confirm="media_status" data-id="${row.id}" data-status="quarantined" data-title="Quarantine media upload" type="button">Quarantine</button>`:`<button class="mini-action" data-admin-confirm="media_status" data-id="${row.id}" data-status="active" data-title="Restore media upload" type="button">Restore</button>`}${row.status!=='deleted'?`<button class="mini-action danger-text" data-admin-confirm="media_status" data-id="${row.id}" data-status="deleted" data-title="Delete media upload" type="button">Delete</button>`:''}</div></td></tr>`).join('');
+      $('#mainContent').innerHTML=`${pageHead('Media Uploads','Review Student, Company, and Public images, ownership, attachment, and moderation state.')}<section class="admin-filter-cards">${adminFilterQuick('data-admin-role','all','camera','All Media',summary.total||0,adminFilters.role==='all')}${adminFilterQuick('data-admin-role','student','graduation-cap','Student Media',summary.students||0,adminFilters.role==='student')}${adminFilterQuick('data-admin-role','company','briefcase','Company Media',summary.companies||0,adminFilters.role==='company')}${adminFilterQuick('data-admin-role','public','globe','Public Media',summary.public_users||0,adminFilters.role==='public')}${adminFilterQuick('data-admin-status','active','check','Active',summary.active||0,adminFilters.status==='active')}${adminFilterQuick('data-admin-status','quarantined','shield','Quarantined',summary.quarantined||0,adminFilters.status==='quarantined')}${adminFilterQuick('data-admin-status','deleted','trash','Deleted',summary.deleted||0,adminFilters.status==='deleted')}</section><section class="panel admin-data-panel"><div class="admin-toolbar"><input id="adminSearch" type="search" value="${safe(adminFilters.q)}" placeholder="Search file, uploader, email or ID…"><select id="adminMediaRoleFilter"><option value="all">All uploader roles</option><option value="student" ${adminFilters.role==='student'?'selected':''}>Students</option><option value="company" ${adminFilters.role==='company'?'selected':''}>Companies</option><option value="public" ${adminFilters.role==='public'?'selected':''}>Public</option></select><select id="adminMediaStatusFilter"><option value="all">All states</option>${['active','quarantined','deleted'].map(x=>`<option value="${x}" ${adminFilters.status===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select><select id="adminMediaCategoryFilter"><option value="all">All categories</option>${(data.categories||[]).map(row=>`<option value="${safe(row.category)}" ${adminFilters.category===row.category?'selected':''}>${safe(titleCase(row.category))} (${safe(row.total)})</option>`).join('')}</select></div><div class="admin-result-count"><strong>${data.count||0}</strong> registered media uploads</div><div class="admin-table-scroll"><table class="data-table admin-data-table"><thead><tr><th>Preview</th><th>File</th><th>Uploader</th><th>Attachment</th><th>Status</th><th>Uploaded</th><th>Actions</th></tr></thead><tbody>${rows||`<tr><td colspan="7">${adminEmpty('No matching media','Uploads will appear here as soon as a member adds an image.')}</td></tr>`}</tbody></table></div></section>`;
     }catch(error){toast(error.message,'error');}
   }
 
@@ -705,17 +974,31 @@
 
   async function renderAdminReports(){
     adminLoading('Reports & Safety','Review community reports and record moderation outcomes.');
-    try{const params=new URLSearchParams({view:'reports',q:adminFilters.q,status:adminFilters.status});const data=await request(`${endpoints.admin}?${params}`);adminCache.reports=data.reports||[];const counts=Object.fromEntries(['submitted','under_review','resolved','rejected'].map(s=>[s,adminCache.reports.filter(x=>x.status===s).length]));const rows=adminCache.reports.map(row=>`<tr><td>#${row.id}</td><td><button class="admin-link" data-admin-report="${row.id}" type="button">${safe(row.reason)}</button><small>${safe(row.target_type)} · ${safe(row.reporter)}</small></td><td>${adminStatus(row.priority)}</td><td>${adminStatus(row.status)}</td><td>${safe(adminDate(row.created_at))}</td><td><div class="admin-row-actions"><button class="mini-action" data-admin-report="${row.id}" type="button">View</button>${row.status==='submitted'?`<button class="mini-action" data-admin-confirm="report_status" data-id="${row.id}" data-status="under_review" data-title="Mark report under review" type="button">Review</button>`:''}${!['resolved','rejected'].includes(row.status)?`<button class="mini-action" data-admin-confirm="report_status" data-id="${row.id}" data-status="resolved" data-title="Resolve report" type="button">Resolve</button>`:''}</div></td></tr>`).join('');$('#mainContent').innerHTML=`${pageHead('Reports & Safety','Every moderation outcome is protected and audit logged.')}<section class="admin-filter-cards">${adminFilterQuick('data-admin-status','all','flag','All Reports',adminCache.reports.length,adminFilters.status==='all')}${adminFilterQuick('data-admin-status','submitted','bell-ring','Submitted',counts.submitted||0,adminFilters.status==='submitted')}${adminFilterQuick('data-admin-status','under_review','eye','Under Review',counts.under_review||0,adminFilters.status==='under_review')}${adminFilterQuick('data-admin-status','resolved','check','Resolved',counts.resolved||0,adminFilters.status==='resolved')}${adminFilterQuick('data-admin-status','rejected','x','Rejected',counts.rejected||0,adminFilters.status==='rejected')}</section><section class="panel admin-data-panel"><div class="admin-toolbar"><input id="adminSearch" type="search" value="${safe(adminFilters.q)}" placeholder="Search reports…"><select id="adminStatusFilter"><option value="all">All status</option>${['submitted','under_review','resolved','rejected'].map(x=>`<option value="${x}" ${adminFilters.status===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select></div><div class="admin-table-scroll"><table class="data-table admin-data-table"><thead><tr><th>ID</th><th>Report</th><th>Priority</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>${rows||`<tr><td colspan="6">${adminEmpty('No reports found','The selected safety queue is clear.')}</td></tr>`}</tbody></table></div></section>`;}catch(error){toast(error.message,'error');}
+    try{const params=new URLSearchParams({view:'reports',q:adminFilters.q,status:adminFilters.status,role:adminFilters.role});const data=await request(`${endpoints.admin}?${params}`);adminCache.reports=data.reports||[];const counts=Object.fromEntries(['submitted','under_review','resolved','rejected'].map(s=>[s,adminCache.reports.filter(x=>x.status===s).length]));const rows=adminCache.reports.map(row=>`<tr><td>#${row.id}</td><td><button class="admin-link" data-admin-report="${row.id}" type="button">${safe(row.reason)}</button><small>${safe(row.target_type)} · ${safe(row.reporter)}</small></td><td>${adminStatus(row.priority)}</td><td>${adminStatus(row.status)}</td><td>${safe(adminDate(row.created_at))}</td><td><div class="admin-row-actions"><button class="mini-action" data-admin-report="${row.id}" type="button">View</button>${row.status==='submitted'?`<button class="mini-action" data-admin-confirm="report_status" data-id="${row.id}" data-status="under_review" data-title="Mark report under review" type="button">Review</button>`:''}${!['resolved','rejected'].includes(row.status)?`<button class="mini-action" data-admin-confirm="report_status" data-id="${row.id}" data-status="resolved" data-title="Resolve report" type="button">Resolve</button>`:''}</div></td></tr>`).join('');$('#mainContent').innerHTML=`${pageHead('Reports & Safety','Every moderation outcome is protected and audit logged.')}<section class="admin-filter-cards">${adminFilterQuick('data-admin-status','all','flag','All Reports',adminCache.reports.length,adminFilters.status==='all')}${adminFilterQuick('data-admin-status','submitted','bell-ring','Submitted',counts.submitted||0,adminFilters.status==='submitted')}${adminFilterQuick('data-admin-status','under_review','eye','Under Review',counts.under_review||0,adminFilters.status==='under_review')}${adminFilterQuick('data-admin-status','resolved','check','Resolved',counts.resolved||0,adminFilters.status==='resolved')}${adminFilterQuick('data-admin-status','rejected','x','Rejected',counts.rejected||0,adminFilters.status==='rejected')}</section><section class="panel admin-data-panel"><div class="admin-toolbar"><input id="adminSearch" type="search" value="${safe(adminFilters.q)}" placeholder="Search reports…"><select id="adminQueueRoleFilter"><option value="all">All member roles</option><option value="student" ${adminFilters.role==='student'?'selected':''}>Students</option><option value="company" ${adminFilters.role==='company'?'selected':''}>Companies</option><option value="public" ${adminFilters.role==='public'?'selected':''}>Public</option></select><select id="adminStatusFilter"><option value="all">All status</option>${['submitted','under_review','resolved','rejected'].map(x=>`<option value="${x}" ${adminFilters.status===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select></div><div class="admin-table-scroll"><table class="data-table admin-data-table"><thead><tr><th>ID</th><th>Report</th><th>Priority</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>${rows||`<tr><td colspan="6">${adminEmpty('No reports found','The selected safety queue is clear.')}</td></tr>`}</tbody></table></div></section>`;}catch(error){toast(error.message,'error');}
   }
 
   async function renderAdminSupport(){
     adminLoading('Support Tickets','Respond, prioritize and resolve member requests.');
-    try{const params=new URLSearchParams({view:'support',q:adminFilters.q,status:adminFilters.status});const data=await request(`${endpoints.admin}?${params}`);adminCache.tickets=data.tickets||[];const counts=Object.fromEntries(['open','in_progress','resolved','closed'].map(s=>[s,adminCache.tickets.filter(x=>x.status===s).length]));const rows=adminCache.tickets.map(row=>`<tr><td><button class="admin-link" data-admin-ticket="${row.id}" type="button">${safe(row.reference_code)}</button></td><td>${safe(row.user_name)}<small>${safe(titleCase(row.role))}</small></td><td>${safe(row.subject)}<small>${safe(row.ticket_type)}</small></td><td>${adminStatus(row.priority)}</td><td>${adminStatus(row.status)}</td><td>${safe(adminDate(row.created_at))}</td><td><button class="mini-action" data-admin-ticket="${row.id}" type="button">Open ticket</button></td></tr>`).join('');$('#mainContent').innerHTML=`${pageHead('Support Tickets','Manage member requests with clear status and response history.')}<section class="admin-filter-cards">${adminFilterQuick('data-admin-status','all','lifebuoy','All Tickets',adminCache.tickets.length,adminFilters.status==='all')}${adminFilterQuick('data-admin-status','open','bell','Open',counts.open||0,adminFilters.status==='open')}${adminFilterQuick('data-admin-status','in_progress','eye','In Progress',counts.in_progress||0,adminFilters.status==='in_progress')}${adminFilterQuick('data-admin-status','resolved','check','Resolved',counts.resolved||0,adminFilters.status==='resolved')}${adminFilterQuick('data-admin-status','closed','x','Closed',counts.closed||0,adminFilters.status==='closed')}</section><section class="panel admin-data-panel"><div class="admin-toolbar"><input id="adminSearch" type="search" value="${safe(adminFilters.q)}" placeholder="Search reference, subject or user…"><select id="adminStatusFilter"><option value="all">All status</option>${['open','in_progress','resolved','closed'].map(x=>`<option value="${x}" ${adminFilters.status===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select></div><div class="admin-table-scroll"><table class="data-table admin-data-table"><thead><tr><th>Reference</th><th>User</th><th>Subject</th><th>Priority</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody>${rows||`<tr><td colspan="7">${adminEmpty('No support tickets','The selected support queue is clear.')}</td></tr>`}</tbody></table></div></section>`;}catch(error){toast(error.message,'error');}
+    try{const params=new URLSearchParams({view:'support',q:adminFilters.q,status:adminFilters.status,role:adminFilters.role});const data=await request(`${endpoints.admin}?${params}`);adminCache.tickets=data.tickets||[];const counts=Object.fromEntries(['open','in_progress','resolved','closed'].map(s=>[s,adminCache.tickets.filter(x=>x.status===s).length]));const rows=adminCache.tickets.map(row=>`<tr><td><button class="admin-link" data-admin-ticket="${row.id}" type="button">${safe(row.reference_code)}</button></td><td>${safe(row.user_name)}<small>${safe(titleCase(row.role))}</small></td><td>${safe(row.subject)}<small>${safe(row.ticket_type)}</small></td><td>${adminStatus(row.priority)}</td><td>${adminStatus(row.status)}</td><td>${safe(adminDate(row.created_at))}</td><td><button class="mini-action" data-admin-ticket="${row.id}" type="button">Open ticket</button></td></tr>`).join('');$('#mainContent').innerHTML=`${pageHead('Support Tickets','Manage member requests with clear status and response history.')}<section class="admin-filter-cards">${adminFilterQuick('data-admin-status','all','lifebuoy','All Tickets',adminCache.tickets.length,adminFilters.status==='all')}${adminFilterQuick('data-admin-status','open','bell','Open',counts.open||0,adminFilters.status==='open')}${adminFilterQuick('data-admin-status','in_progress','eye','In Progress',counts.in_progress||0,adminFilters.status==='in_progress')}${adminFilterQuick('data-admin-status','resolved','check','Resolved',counts.resolved||0,adminFilters.status==='resolved')}${adminFilterQuick('data-admin-status','closed','x','Closed',counts.closed||0,adminFilters.status==='closed')}</section><section class="panel admin-data-panel"><div class="admin-toolbar"><input id="adminSearch" type="search" value="${safe(adminFilters.q)}" placeholder="Search reference, subject or user…"><select id="adminQueueRoleFilter"><option value="all">All member roles</option><option value="student" ${adminFilters.role==='student'?'selected':''}>Students</option><option value="company" ${adminFilters.role==='company'?'selected':''}>Companies</option><option value="public" ${adminFilters.role==='public'?'selected':''}>Public</option></select><select id="adminStatusFilter"><option value="all">All status</option>${['open','in_progress','resolved','closed'].map(x=>`<option value="${x}" ${adminFilters.status===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select></div><div class="admin-table-scroll"><table class="data-table admin-data-table"><thead><tr><th>Reference</th><th>User</th><th>Subject</th><th>Priority</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody>${rows||`<tr><td colspan="7">${adminEmpty('No support tickets','The selected support queue is clear.')}</td></tr>`}</tbody></table></div></section>`;}catch(error){toast(error.message,'error');}
   }
 
   async function renderAdminAnalytics(){
+    const requestId=++adminAnalyticsRequestId;
     adminLoading('Analytics','Platform growth, content, engagement and safety intelligence.');
-    try{const data=await request(`${endpoints.admin}?view=analytics`);adminCache.analytics=data;const roleMax=maxValue(data.roles||[]),contentMax=maxValue(data.content||[]),safetyMax=maxValue(data.safety||[]);const chart=(title,subtitle,rows,max,label)=>`<article class="panel admin-chart"><header><div><span class="eyebrow">${safe(title)}</span><h2>${safe(subtitle)}</h2></div><span class="status-pill">Live</span></header><div class="horizontal-bars">${rows.length?rows.map(row=>`<div><label><span>${safe(titleCase(row[label]))}</span><b>${safe(row.total)}</b></label><i><span style="width:${Math.max(4,Math.round(Number(row.total)/max*100))}%"></span></i></div>`).join(''):'<p>No records yet.</p>'}</div></article>`;$('#mainContent').innerHTML=`${pageHead('Analytics','Database-driven insight across users, content and safety.')}<section class="admin-analytics-grid">${chart('USER ANALYTICS','Role distribution',data.roles||[],roleMax,'role')}${chart('CONTENT ANALYTICS','Posts by module',data.content||[],contentMax,'module')}${chart('SAFETY','Report outcomes',data.safety||[],safetyMax,'status')}<article class="panel admin-chart admin-growth-wide"><header><div><span class="eyebrow">USER GROWTH</span><h2>Last 30 days</h2></div></header><div class="bar-chart wide">${(data.growth||[]).map(row=>`<div><span style="height:${Math.max(8,Math.round(Number(row.total)/maxValue(data.growth||[])*100))}%"></span><b>${safe(row.total)}</b><small>${safe(new Date(row.day).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</small></div>`).join('')||'<p>No new registrations.</p>'}</div></article></section>`;}catch(error){toast(error.message,'error');}
+    try{
+      const params=new URLSearchParams({view:'analytics',range:String(adminAnalyticsFilters.range),role:adminAnalyticsFilters.role});
+      const data=await request(`${endpoints.admin}?${params}`);if(requestId!==adminAnalyticsRequestId)return;
+      adminCache.analytics=data;
+      const meta=data.meta||{},kpis=data.kpis||{},timeline=data.timeline||[];
+      const totals=analyticsTotals(timeline,['users','content','messages','interactions','reports']),periodActivity=Object.values(totals).reduce((sum,value)=>sum+value,0);
+      const updated=meta.generatedAt?messageDate(meta.generatedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'just now';
+      const toolbar=`<section class="analytics-toolbar" aria-label="Analytics controls"><div class="analytics-toolbar-group"><label>Period<select id="adminAnalyticsRange"><option value="7" ${adminAnalyticsFilters.range===7?'selected':''}>Last 7 days</option><option value="30" ${adminAnalyticsFilters.range===30?'selected':''}>Last 30 days</option><option value="90" ${adminAnalyticsFilters.range===90?'selected':''}>Last 90 days</option></select></label><label>Account role<select id="adminAnalyticsRole"><option value="all" ${adminAnalyticsFilters.role==='all'?'selected':''}>All roles</option><option value="student" ${adminAnalyticsFilters.role==='student'?'selected':''}>Students</option><option value="company" ${adminAnalyticsFilters.role==='company'?'selected':''}>Companies</option><option value="public" ${adminAnalyticsFilters.role==='public'?'selected':''}>Public users</option></select></label></div><div class="analytics-updated"><span class="status-pill">Database live</span><small>Updated ${safe(updated)} · ${safe(meta.timezone||'Asia/Colombo')}</small></div></section>`;
+      const kpiMarkup=`<section class="analytics-kpi-grid" aria-label="Selected-period highlights">${analyticsKpi('newUsers','New users','users',kpis)}${analyticsKpi('newContent','New content','layers',kpis)}${analyticsKpi('messages','Messages sent','message-circle',kpis)}${analyticsKpi('interactions','Listing interactions','handshake',kpis)}${analyticsKpi('reports','Reports submitted','flag',kpis)}${analyticsKpi('openTickets','Open support tickets','lifebuoy',kpis,'Needs attention')}</section>`;
+      const emptyNotice=periodActivity===0?`<section class="analytics-period-empty"><div>${icon('info')}<span><strong>No recorded activity in this period</strong><small>The charts still show the complete zero-day timeline. Try 90 days for more context.</small></span></div>${adminAnalyticsFilters.range!==90?'<button class="button secondary" data-analytics-range="90" type="button">Show 90 days</button>':''}</section>`:'';
+      const actions=`<button class="button secondary" data-action="analytics-refresh" type="button">${icon('refresh')} Refresh</button><button class="button primary" data-action="analytics-export" type="button">${icon('download')} Export CSV</button>`;
+      $('#mainContent').innerHTML=`${pageHead('Analytics','Truthful, accessible insight across growth, engagement, content and safety.',actions)}${toolbar}${kpiMarkup}${emptyNotice}<section class="analytics-main-grid">${renderTrendChart('growthPublishing','Growth & publishing','Daily new accounts and non-deleted listings for the selected role.',timeline,[{key:'users',label:'New users',className:'series-teal'},{key:'content',label:'New content',className:'series-gold'}])}${renderTrendChart('engagementActivity','Member engagement','Daily member messages and listing interactions.',timeline,[{key:'messages',label:'Messages',className:'series-violet'},{key:'interactions',label:'Interactions',className:'series-gold'}])}</section><section class="analytics-breakdown-grid">${renderRoleDonut(data.roles||[])}${renderRankedBars(data.content||[])}</section><section class="analytics-status-grid">${renderStatusStack('Safety outcomes','All-time report status for the selected member role.',data.safety||[],'reports')}${renderStatusStack('Support workload','All-time support-ticket status for the selected member role.',data.support||[],'support')}</section>${renderAnalyticsDataTable(timeline)}<p class="analytics-caveat">Period KPIs compare the selected dates with the immediately preceding equal-length period. Composition and status panels are current all-time snapshots. Today may be incomplete.</p>`;
+      const url=new URL(location.href);url.searchParams.set('page','admin-analytics');url.searchParams.set('range',String(adminAnalyticsFilters.range));url.searchParams.set('role',adminAnalyticsFilters.role);history.replaceState({page:'admin-analytics'},'',url);
+    }catch(error){if(requestId!==adminAnalyticsRequestId)return;$('#mainContent').innerHTML=`${pageHead('Analytics','Platform growth, content, engagement and safety intelligence.')}<section class="panel analytics-error">${adminEmpty('Analytics could not load',error.message)}<button class="button primary" data-action="analytics-refresh" type="button">${icon('refresh')} Retry analytics</button></section>`;toast(error.message,'error');}
   }
 
   async function renderAdminAudit(){adminLoading('Audit Logs','Immutable history of important administrator actions.');try{const data=await request(`${endpoints.admin}?view=audit`);adminCache.audit=data.logs||[];const rows=adminCache.audit.map(row=>`<tr><td>#${row.id}</td><td>${safe(row.admin_name)}</td><td><strong>${safe(row.action)}</strong><small>${safe(row.reason||'No reason required')}</small></td><td>${safe(row.target_type||'Platform')} ${row.target_id?`#${safe(row.target_id)}`:''}</td><td>${safe(adminDate(row.created_at))}</td></tr>`).join('');$('#mainContent').innerHTML=`${pageHead('Audit Logs','Protected, read-only administrator action history.')}<section class="panel admin-data-panel"><div class="admin-result-count"><strong>${adminCache.audit.length}</strong> recorded admin actions</div><div class="admin-table-scroll"><table class="data-table admin-data-table"><thead><tr><th>Log ID</th><th>Administrator</th><th>Action / Reason</th><th>Target</th><th>Timestamp</th></tr></thead><tbody>${rows||`<tr><td colspan="5">${adminEmpty('No audit actions yet','Important administrator actions will appear here.')}</td></tr>`}</tbody></table></div></section>`;}catch(error){toast(error.message,'error');}}
@@ -724,14 +1007,38 @@
 
   async function openAdminUser(id){
     $('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop"><section class="modal admin-view-panel"><header class="admin-panel-head"><div><span class="eyebrow">USER DETAILS</span><h2>Loading secure account…</h2></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close user details">${icon('x')}</button></header><div class="admin-panel-body profile-skeleton"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></section></div>`;
-    try{const data=await request(`${endpoints.admin}?view=user&id=${encodeURIComponent(id)}`),account=data.user,accountName=account.full_name||account.name||'TREVORA Member',p=account.profile||{};const details=[['User ID',`#${account.id}`],['Role',titleCase(account.role)],['Email',account.email],['Phone',account.phone||'Not provided'],['University / Company',p.university||p.companyName||'Not provided'],['Faculty / Industry',p.faculty||p.industry||'Not provided'],['Course / Designation',p.department||p.designation||'Not provided'],['Joined',adminDate(account.created_at)],['Last Active',account.last_active?adminDate(account.last_active):'Never'],['Status',titleCase(account.status)]];const content=(data.content||[]).map(row=>`<div class="admin-mini-record"><span>${icon(modules[row.module]?.icon||'layers')}</span><div><strong>${safe(row.title)}</strong><small>${safe(modules[row.module]?.title||titleCase(row.module))} · ${safe(row.status)}</small></div></div>`).join('');const activity=(data.activity||[]).map(row=>`<div class="admin-timeline-row"><span>${icon('scroll')}</span><div><strong>${safe(row.description)}</strong><small>${safe(adminDate(row.created_at))}</small></div></div>`).join('');
-      $('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><section class="modal admin-view-panel" role="dialog" aria-modal="true" aria-labelledby="adminUserTitle"><header class="admin-panel-head"><div class="admin-panel-identity"><span class="avatar">${safe(accountName.charAt(0))}</span><div><span class="eyebrow">USER DETAILS</span><h2 id="adminUserTitle">${safe(accountName)}</h2><p>${safe(titleCase(account.role))} · ${adminStatus(account.status)}</p></div></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close user details">${icon('x')}</button></header><div class="admin-panel-body"><section class="admin-detail-grid">${details.map(([label,value])=>`<div><span>${safe(label)}</span><strong>${safe(value)}</strong></div>`).join('')}</section><section class="admin-panel-section"><header><div><span class="eyebrow">USER CONTENT</span><h3>Published records</h3></div><b>${(data.content||[]).length}</b></header><div class="admin-record-grid">${content||adminEmpty('No content yet','This user has no active database content.')}</div></section><section class="admin-panel-section"><header><div><span class="eyebrow">RECENT ACTIVITY</span><h3>Account timeline</h3></div></header><div class="admin-timeline">${activity||adminEmpty('No activity yet','Account events will appear here.')}</div></section></div><footer class="admin-panel-actions"><button class="button secondary" data-action="close-modal" type="button">Close</button><span></span>${account.status==='active'?`<button class="button secondary" data-admin-confirm="user_status" data-id="${account.id}" data-status="suspended" data-title="Suspend ${safe(accountName)}" type="button">Suspend</button><button class="button danger" data-admin-confirm="user_status" data-id="${account.id}" data-status="blocked" data-title="Block ${safe(accountName)}" type="button">Block</button>`:`<button class="button primary" data-admin-confirm="user_status" data-id="${account.id}" data-status="active" data-title="Reactivate ${safe(accountName)}" type="button">Reactivate</button>`}</footer></section></div>`;
+    try{const data=await request(`${endpoints.admin}?view=user&id=${encodeURIComponent(id)}`),account=data.user,accountName=account.full_name||account.name||'TREVORA Member',p=account.profile||{};adminCache.userDetails=adminCache.userDetails||{};adminCache.userDetails[String(id)]=data;const details=[['User ID',`#${account.id}`],['Role',titleCase(account.role)],['Email',account.email],['Phone',account.phone||'Not provided'],['University / Company',p.university||p.companyName||'Not provided'],['Faculty / Industry',p.faculty||p.industry||'Not provided'],['Course / Designation',p.department||p.designation||'Not provided'],['Joined',adminDate(account.created_at)],['Last Active',account.last_active?adminDate(account.last_active):'Never'],['Status',titleCase(account.status)]];const content=(data.content||[]).map(row=>`<button class="admin-mini-record" data-admin-content="${row.id}" type="button"><span>${icon(modules[row.module]?.icon||'layers')}</span><div><strong>${safe(row.title)}</strong><small>${safe(modules[row.module]?.title||titleCase(row.module))} · ${safe(row.status)}</small></div></button>`).join('');const activity=(data.activity||[]).map(row=>`<div class="admin-timeline-row"><span>${icon('scroll')}</span><div><strong>${safe(row.description)}</strong><small>${safe(adminDate(row.created_at))}</small></div></div>`).join('');const reviews=(data.reviews||[]).map(row=>`<article class="admin-review-record"><span>${icon('star')} ${safe(row.rating)}/5</span><div><strong>${safe(row.reviewer)}</strong><p>${safe(row.comment||'No written review')}</p><small>${safe(titleCase(row.related_module||'General'))} · ${safe(adminDate(row.created_at))}</small></div></article>`).join('');
+      $('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><section class="modal admin-view-panel" role="dialog" aria-modal="true" aria-labelledby="adminUserTitle"><header class="admin-panel-head"><div class="admin-panel-identity"><span class="avatar">${safe(accountName.charAt(0))}</span><div><span class="eyebrow">USER DETAILS</span><h2 id="adminUserTitle">${safe(accountName)}</h2><p>${safe(titleCase(account.role))} · ${adminStatus(account.status)}</p></div></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close user details">${icon('x')}</button></header><div class="admin-panel-body"><section class="admin-detail-grid">${details.map(([label,value])=>`<div><span>${safe(label)}</span><strong>${safe(value)}</strong></div>`).join('')}</section><section class="admin-panel-section"><header><div><span class="eyebrow">USER CONTENT</span><h3>Published records</h3></div><b>${safe(account.content_count||0)}</b></header><div class="admin-record-grid">${content||adminEmpty('No content yet','This user has no non-deleted database content.')}</div></section><section class="admin-panel-section"><header><div><span class="eyebrow">REVIEWS</span><h3>Member feedback</h3></div><b>${(data.reviews||[]).length}</b></header><div class="admin-review-grid">${reviews||adminEmpty('No reviews yet','Member feedback will appear here.')}</div></section><section class="admin-panel-section"><header><div><span class="eyebrow">RECENT ACTIVITY</span><h3>Account timeline</h3></div></header><div class="admin-timeline">${activity||adminEmpty('No activity yet','Account events will appear here.')}</div></section></div><footer class="admin-panel-actions"><button class="button secondary" data-action="close-modal" type="button">Close</button><button class="button secondary" data-admin-owner-content="${account.id}" type="button">Manage uploads</button><button class="button secondary" data-admin-user-edit="${account.id}" type="button">${icon('pencil')} Edit user</button><span></span>${account.status==='active'?`<button class="button secondary" data-admin-confirm="user_status" data-id="${account.id}" data-status="suspended" data-title="Suspend ${safe(accountName)}" type="button">Suspend</button><button class="button danger" data-admin-confirm="user_status" data-id="${account.id}" data-status="blocked" data-title="Block ${safe(accountName)}" type="button">Block</button>`:`<button class="button primary" data-admin-confirm="user_status" data-id="${account.id}" data-status="active" data-title="Reactivate ${safe(accountName)}" type="button">Reactivate</button>`}</footer></section></div>`;
     }catch(error){closeModal();toast(error.message,'error');}
   }
 
-  function openAdminContent(id){
-    const item=(adminCache.content||[]).find(row=>String(row.id)===String(id));if(!item)return toast('Content details are no longer available.','error');
+  async function openAdminUserEditor(id){
+    try{let data=adminCache.userDetails?.[String(id)];if(!data)data=await request(`${endpoints.admin}?view=user&id=${encodeURIComponent(id)}`);const account=data.user,p=account.profile||{},organization=p.university||p.companyName||'';
+      $('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><form id="adminUserEditForm" class="modal admin-view-panel" data-id="${account.id}" data-original-role="${safe(account.role)}" role="dialog" aria-modal="true"><header class="admin-panel-head"><div><span class="eyebrow">EDIT USER</span><h2>${safe(account.full_name)}</h2><p>Changes are protected, notified to the member, and audit logged.</p></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close user editor">${icon('x')}</button></header><div class="admin-panel-body"><div class="form-grid"><label>Full name<input id="adminEditUserName" required maxlength="160" value="${safe(account.full_name)}"></label><label>Email<input id="adminEditUserEmail" type="email" required maxlength="190" value="${safe(account.email)}"></label><label>Phone<input id="adminEditUserPhone" maxlength="40" value="${safe(account.phone||'')}"></label><label>Role<select id="adminEditUserRole"><option value="student" ${account.role==='student'?'selected':''}>Student</option><option value="company" ${account.role==='company'?'selected':''}>Company</option><option value="public" ${account.role==='public'?'selected':''}>Public</option></select></label><label class="full">University / Company<input id="adminEditUserOrganization" maxlength="220" value="${safe(organization)}" placeholder="Role-specific organization"></label><label class="full">Admin reason<textarea id="adminEditUserReason" rows="4" placeholder="Required when changing the account role"></textarea></label></div><p class="admin-editor-note">${icon('shield')} Role changes can affect what this account is allowed to publish. Existing incompatible active content will be hidden for review.</p><p id="adminUserEditError" class="form-error"></p></div><footer class="admin-panel-actions"><button class="button secondary" data-action="close-modal" type="button">Cancel</button><span></span><button class="button primary" type="submit">${icon('check')} Save user</button></footer></form></div>`;
+    }catch(error){toast(error.message,'error');}
+  }
+
+  async function getAdminContent(id){
+    const cached=(adminCache.content||[]).find(row=>String(row.id)===String(id));if(cached)return cached;
+    const data=await request(`${endpoints.admin}?view=content&id=${encodeURIComponent(id)}`);const item=(data.content||[])[0];if(!item)throw new Error('Content details are no longer available.');return item;
+  }
+
+  async function openAdminContent(id){
+    $('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop"><section class="modal admin-view-panel"><header class="admin-panel-head"><div><span class="eyebrow">CONTENT DETAILS</span><h2>Loading content…</h2></div></header><div class="admin-panel-body profile-skeleton"><div class="skeleton"></div><div class="skeleton"></div></div></section></div>`;
+    try{const item=await getAdminContent(id);
     $('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><section class="modal admin-view-panel" role="dialog" aria-modal="true" aria-labelledby="adminContentTitle"><header class="admin-panel-head"><div><span class="eyebrow">CONTENT DETAILS</span><h2 id="adminContentTitle">${safe(item.title)}</h2><p>${safe(modules[item.module]?.title||titleCase(item.module))} · ${adminStatus(item.status)}</p></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close content details">${icon('x')}</button></header><div class="admin-panel-body"><div class="admin-content-detail">${item.image?`<img src="${safe(item.image)}" alt="${safe(item.title)}" onerror="this.src='${fallbackImage(item.module)}'">`:`<div class="admin-content-fallback">${icon(modules[item.module]?.icon||'layers')}</div>`}<div><span class="tag gold">${safe(item.category)}</span><h2>${safe(item.title)}</h2><p>${safe(item.description)}</p><section class="admin-detail-grid"><div><span>Owner</span><strong>${safe(item.owner)}</strong></div><div><span>Owner email</span><strong>${safe(item.owner_email)}</strong></div><div><span>Price / terms</span><strong>${safe(item.price||'Contact')}</strong></div><div><span>Location</span><strong>${safe(item.location||'Not provided')}</strong></div><div><span>Published</span><strong>${safe(adminDate(item.created_at))}</strong></div><div><span>Reports</span><strong>${safe(item.report_count)} reports</strong></div></section></div></div></div><footer class="admin-panel-actions"><button class="button secondary" data-action="close-modal" type="button">Close</button><span></span>${item.status==='hidden'?`<button class="button primary" data-admin-confirm="listing_status" data-id="${item.id}" data-status="active" data-title="Restore content" type="button">Restore</button>`:`<button class="button secondary" data-admin-confirm="listing_status" data-id="${item.id}" data-status="hidden" data-title="Hide inappropriate content" type="button">Hide</button>`}<button class="button danger" data-admin-confirm="listing_status" data-id="${item.id}" data-status="deleted" data-title="Delete content" type="button">Delete</button></footer></section></div>`;
+      const details=$('.admin-detail-grid','#modalRoot');if(details)details.insertAdjacentHTML('beforeend',`<div><span>Uploader role</span><strong>${safe(titleCase(item.owner_role))}</strong></div><div><span>Owner status</span><strong>${safe(titleCase(item.owner_status))}</strong></div>`);
+      const footer=$('.admin-panel-actions','#modalRoot');if(footer){const edit=document.createElement('button');edit.className='button secondary';edit.type='button';edit.dataset.adminContentEdit=String(item.id);edit.innerHTML=`${icon('pencil')} Edit content`;footer.insertBefore(edit,footer.querySelector('span'));if(item.status==='deleted'){$$('[data-admin-confirm="listing_status"]',footer).forEach(button=>button.remove());footer.insertAdjacentHTML('beforeend',`<button class="button primary" data-admin-confirm="listing_status" data-id="${item.id}" data-status="active" data-title="Restore deleted content" type="button">Restore</button>`);}}
+    }catch(error){closeModal();toast(error.message,'error');}
+  }
+
+  async function openAdminContentEditor(id){
+    try{const item=await getAdminContent(id);$('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><form id="adminContentEditForm" class="modal admin-view-panel" data-id="${item.id}" role="dialog" aria-modal="true"><header class="admin-panel-head"><div><span class="eyebrow">EDIT CONTENT #${item.id}</span><h2>${safe(item.title)}</h2><p>Correct listing details while preserving ownership and moderation history.</p></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close content editor">${icon('x')}</button></header><div class="admin-panel-body"><div class="form-grid"><label>Module<select id="adminEditContentModule">${Object.keys(modules).map(module=>`<option value="${module}" ${module===item.module?'selected':''}>${safe(modules[module].title)}</option>`).join('')}</select></label><label>Category<input id="adminEditContentCategory" required maxlength="80" value="${safe(item.category)}"></label><label class="full">Title<input id="adminEditContentTitle" required maxlength="220" value="${safe(item.title)}"></label><label>Price / terms<input id="adminEditContentPrice" maxlength="120" value="${safe(item.price||'')}"></label><label>Location<input id="adminEditContentLocation" maxlength="220" value="${safe(item.location||'')}"></label><label class="full">Image path<input id="adminEditContentImage" maxlength="500" value="${safe(item.image||'')}" readonly aria-readonly="true"><small>Use Admin Media Management to quarantine, delete, or restore uploaded images.</small></label><label class="full">Description<textarea id="adminEditContentDescription" rows="8" required maxlength="5000">${safe(item.description)}</textarea></label><label class="full">Admin note / reason<textarea id="adminEditContentReason" rows="3" placeholder="Optional internal audit note"></textarea></label></div><p id="adminContentEditError" class="form-error"></p></div><footer class="admin-panel-actions"><button class="button secondary" data-action="close-modal" type="button">Cancel</button><span></span><button class="button primary" type="submit">${icon('check')} Save changes</button></footer></form></div>`;}catch(error){toast(error.message,'error');}
+  }
+
+  function openAdminMedia(id){
+    const item=(adminCache.media||[]).find(row=>String(row.id)===String(id));if(!item)return toast('Media details are no longer available.','error');
+    $('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><section class="modal admin-view-panel" role="dialog" aria-modal="true" aria-labelledby="adminMediaTitle"><header class="admin-panel-head"><div><span class="eyebrow">MEDIA UPLOAD #${item.id}</span><h2 id="adminMediaTitle">${safe(titleCase(item.category))} image</h2><p>${safe(item.owner)} · ${adminStatus(item.status)}</p></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close media details">${icon('x')}</button></header><div class="admin-panel-body"><div class="admin-media-preview"><img src="${endpoints.adminMedia}?id=${encodeURIComponent(item.id)}" alt="Uploaded by ${safe(item.owner)}" onerror="this.style.display='none'"><section class="admin-detail-grid"><div><span>Uploader</span><strong>${safe(item.owner)}</strong></div><div><span>Role</span><strong>${safe(titleCase(item.owner_role))}</strong></div><div><span>Email</span><strong>${safe(item.owner_email)}</strong></div><div><span>Category</span><strong>${safe(titleCase(item.category))}</strong></div><div><span>File type</span><strong>${safe(item.mime_type)}</strong></div><div><span>File size</span><strong>${safe(formatBytes(item.byte_size))}</strong></div><div><span>Dimensions</span><strong>${safe(item.width)} × ${safe(item.height)}</strong></div><div><span>Attached to</span><strong>${item.related_type?safe(`${titleCase(item.related_type)} #${item.related_id||''}`):'Unattached'}</strong></div><div><span>Uploaded</span><strong>${safe(adminDate(item.created_at))}</strong></div><div><span>Path</span><strong>${safe(item.path)}</strong></div></section></div></div><footer class="admin-panel-actions"><button class="button secondary" data-action="close-modal" type="button">Close</button><button class="button secondary" data-admin-owner-content="${item.user_id}" type="button">Uploader content</button><span></span>${item.status==='active'?`<button class="button secondary" data-admin-confirm="media_status" data-id="${item.id}" data-status="quarantined" data-title="Quarantine media upload" type="button">Quarantine</button>`:`<button class="button primary" data-admin-confirm="media_status" data-id="${item.id}" data-status="active" data-title="Restore media upload" type="button">Restore</button>`}${item.status!=='deleted'?`<button class="button danger" data-admin-confirm="media_status" data-id="${item.id}" data-status="deleted" data-title="Delete media upload" type="button">Delete</button>`:''}</footer></section></div>`;
   }
 
   function noticeDateInput(value){if(!value)return '';const date=new Date(String(value).replace(' ','T'));if(Number.isNaN(date.getTime()))return '';const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);}
@@ -749,11 +1056,11 @@
 
   async function openAdminTicket(id){try{const data=await request(`${endpoints.admin}?view=ticket&id=${encodeURIComponent(id)}`),t=data.ticket;const messages=(data.messages||[]).map(row=>`<div class="support-message ${Number(row.is_admin)?'admin-reply':''}"><strong>${safe(row.author)}</strong><p>${safe(row.message)}</p><small>${safe(adminDate(row.created_at))}</small></div>`).join('');$('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><form id="adminSupportForm" class="modal admin-view-panel" data-id="${t.id}"><header class="admin-panel-head"><div><span class="eyebrow">SUPPORT TICKET · ${safe(t.reference_code)}</span><h2>${safe(t.subject)}</h2><p>${safe(t.user_name)} · ${adminStatus(t.status)}</p></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close support ticket">${icon('x')}</button></header><div class="admin-panel-body"><section class="admin-detail-grid"><div><span>User</span><strong>${safe(t.user_name)}</strong></div><div><span>Email</span><strong>${safe(t.email)}</strong></div><div><span>Role</span><strong>${safe(titleCase(t.role))}</strong></div><div><span>Category</span><strong>${safe(t.ticket_type)}</strong></div><div><span>Created</span><strong>${safe(adminDate(t.created_at))}</strong></div><div><span>Reference</span><strong>${safe(t.reference_code)}</strong></div></section><section class="admin-panel-section"><span class="eyebrow">ORIGINAL MESSAGE</span><p>${safe(t.message)}</p></section><section class="admin-panel-section"><span class="eyebrow">RESPONSE HISTORY</span><div class="support-thread">${messages||'<p>No replies yet.</p>'}</div></section><div class="form-grid"><label>Status<select id="adminTicketStatus">${['open','in_progress','resolved','closed'].map(x=>`<option value="${x}" ${t.status===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select></label><label>Priority<select id="adminTicketPriority">${['low','normal','high','critical'].map(x=>`<option value="${x}" ${t.priority===x?'selected':''}>${titleCase(x)}</option>`).join('')}</select></label><label class="full">Reply<textarea id="adminTicketReply" rows="5" placeholder="Write a clear response to the user…"></textarea></label></div><p id="adminTicketError" class="form-error"></p></div><footer class="admin-panel-actions"><button class="button secondary" data-action="close-modal" type="button">Cancel</button><span></span><button class="button primary" type="submit">Update ticket</button></footer></form></div>`;}catch(error){toast(error.message,'error');}}
 
-  function openAdminConfirmation(button){const action=button.dataset.adminConfirm,id=button.dataset.id,status=button.dataset.status||'',title=button.dataset.title||'Confirm administrator action';const needsReason=['user_status','listing_status'].includes(action)&&status!=='active';$('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><form id="adminConfirmForm" class="modal admin-confirm-modal" data-admin-action="${safe(action)}" data-id="${safe(id)}" data-status="${safe(status)}"><header class="modal-head"><div><span class="eyebrow">SECURE CONFIRMATION</span><h2>${safe(title)}</h2><p>This protected action will be recorded in the administrator audit log.</p></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Cancel action">${icon('x')}</button></header><label>Admin reason ${needsReason?'(required)':'(optional)'}<textarea id="adminConfirmReason" rows="4" ${needsReason?'required':''} placeholder="Explain why this action is necessary…"></textarea></label><p id="adminConfirmError" class="form-error"></p><div class="modal-actions"><button class="button secondary" data-action="close-modal" type="button">Cancel</button><button class="button ${['blocked','deleted'].includes(status)||action==='notice_delete'?'danger':'primary'}" type="submit">Confirm action</button></div></form></div>`;}
+  function openAdminConfirmation(button){const action=button.dataset.adminConfirm,id=button.dataset.id,status=button.dataset.status||'',title=button.dataset.title||'Confirm administrator action';const needsReason=action==='notice_delete'||(['user_status','listing_status','media_status'].includes(action)&&status!=='active');$('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><form id="adminConfirmForm" class="modal admin-confirm-modal" data-admin-action="${safe(action)}" data-id="${safe(id)}" data-status="${safe(status)}"><header class="modal-head"><div><span class="eyebrow">SECURE CONFIRMATION</span><h2>${safe(title)}</h2><p>This protected action will be recorded in the administrator audit log.</p></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Cancel action">${icon('x')}</button></header><label>Admin reason ${needsReason?'(required)':'(optional)'}<textarea id="adminConfirmReason" rows="4" maxlength="500" ${needsReason?'required':''} placeholder="Explain why this action is necessary…"></textarea></label><p id="adminConfirmError" class="form-error"></p><div class="modal-actions"><button class="button secondary" data-action="close-modal" type="button">Cancel</button><button class="button ${['blocked','deleted','quarantined'].includes(status)||action==='notice_delete'?'danger':'primary'}" type="submit">Confirm action</button></div></form></div>`;}
 
   function openAdminSettingConfirmation(key,value,title){$('#modalRoot').innerHTML=`<div class="modal-backdrop panel-backdrop" data-action="close-modal"><form id="adminSettingConfirmForm" class="modal admin-confirm-modal" data-key="${safe(key)}" data-value="${safe(value)}"><header class="modal-head"><div><span class="eyebrow">SYSTEM CONFIRMATION</span><h2>${safe(title)}</h2><p>This platform-wide change will be saved to MySQL and recorded in the audit log.</p></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Cancel setting change">${icon('x')}</button></header><div class="modal-actions"><button class="button secondary" data-action="close-modal" type="button">Cancel</button><button class="button ${key==='maintenance_mode'&&value==='1'?'danger':'primary'}" type="submit">Confirm change</button></div></form></div>`;}
 
-  async function refreshAdminPage(){closeModal();if(currentPage==='admin-users')return renderAdminUsers();if(currentPage==='admin-content')return renderAdminContent();if(currentPage==='admin-notices')return renderAdminNotices();if(currentPage==='admin-reports')return renderAdminReports();if(currentPage==='admin-support')return renderAdminSupport();return renderAdmin();}
+  async function refreshAdminPage(){closeModal();if(currentPage==='admin-users')return renderAdminUsers();if(currentPage==='admin-content')return renderAdminContent();if(currentPage==='admin-media')return renderAdminMedia();if(currentPage==='admin-notices')return renderAdminNotices();if(currentPage==='admin-reports')return renderAdminReports();if(currentPage==='admin-support')return renderAdminSupport();if(currentPage==='admin-analytics')return renderAdminAnalytics();return renderAdmin();}
 
   function renderAnnouncements() {
     $('#mainContent').innerHTML = `${pageHead('Announcements','Send relevant, role-aware platform updates without interrupting normal content publishing.','<button class="button secondary" data-nav="admin-notices" type="button">'+icon('bell-ring')+' Opening Notices</button>')}<section class="two-column"><form id="adminNotificationForm" class="panel"><span class="eyebrow">TARGETED ANNOUNCEMENT</span><h2 style="margin:8px 0 18px">Send a database notification</h2><div class="form-grid"><label>Audience<select id="adminNotificationAudience"><option value="all">All users</option><option value="student">Students</option><option value="company">Companies</option><option value="public">Public users</option></select></label><label>Priority<select id="adminNotificationPriority"><option value="normal">Normal</option><option value="important">Important</option><option value="critical">Critical</option></select></label><label class="full">Title<input id="adminNotificationTitle" required maxlength="220" placeholder="Clear announcement title"></label><label class="full">Message<textarea id="adminNotificationMessage" rows="7" required maxlength="600" placeholder="Write a concise platform update…"></textarea></label><div class="full"><button class="button primary" type="submit">${icon('megaphone')} Publish announcement</button></div></div></form><aside class="panel"><span class="eyebrow">PUBLISHING GUIDE</span><h2 style="margin:8px 0">Useful, targeted updates.</h2><p style="color:var(--muted)">Choose only the audience that needs this message. Critical priority is reserved for security, emergency and serious system updates.</p><div class="admin-guideline-list"><span>${icon('check')} Clear title and short message</span><span>${icon('check')} Correct role audience</span><span>${icon('check')} No private account information</span><span>${icon('check')} No repetitive broadcast spam</span></div><button class="button secondary wide" data-nav="admin-audit" type="button">View Admin Audit Logs</button></aside></section>`;
@@ -766,7 +1073,7 @@
   function openDetails(id) {
     const item = listingById(id);
     if (!item) return toast('That listing is no longer available.', 'error');
-    $('#modalRoot').innerHTML = `<div class="modal-backdrop" data-action="close-modal"><article class="modal wide-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><header class="modal-head"><div><span class="eyebrow">${safe(modules[item.module]?.title)}</span><h2 id="detailTitle">Listing details</h2></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close details">${icon('x')}</button></header><div class="detail-layout">${imageMarkup(item)}<div class="detail-copy"><span class="tag gold">${safe(item.category)}</span><h2>${safe(item.title)}</h2><p>${safe(item.description)}</p><div class="detail-facts"><div><span>Price / terms</span><strong>${safe(item.price || 'Contact')}</strong></div><div><span>Location</span><strong>${safe(item.location || 'Campus-wide')}</strong></div><div><span>Posted by</span><strong>${safe(item.owner || 'TREVORA member')}</strong></div><div><span>Published</span><strong>${safe(relativeTime(item.created_at))}</strong></div></div><div class="modal-actions"><button class="button secondary" data-save="${safe(item.id)}" type="button">${appState.saved.includes(String(item.id))?'Remove saved':'Save item'}</button><button class="button primary" data-action="contact-owner" data-owner="${safe(item.owner || 'Member')}" type="button">Contact owner</button></div></div></div></article></div>`;
+    $('#modalRoot').innerHTML = `<div class="modal-backdrop" data-action="close-modal"><article class="modal wide-modal listing-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><header class="modal-head"><button class="modal-back" data-action="close-modal" type="button">${icon('arrow-left')} Back</button><div><span class="eyebrow">${safe(modules[item.module]?.title)}</span><h2 id="detailTitle">Listing details</h2></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Close details">${icon('x')}</button></header><div class="detail-layout"><div class="detail-media">${imageMarkup(item)}<div class="detail-media-caption"><span class="tag gold">${safe(item.category)}</span><span>${safe(relativeTime(item.created_at))}</span></div></div><div class="detail-copy"><span class="tag gold">${safe(item.category)}</span><h2>${safe(item.title)}</h2><p>${safe(item.description)}</p><div class="detail-facts"><div><span>Price / terms</span><strong>${safe(item.price || 'Contact')}</strong></div><div><span>Meeting area</span><strong>${safe(item.location || 'Arrange with owner')}</strong></div><div><span>Owner</span><strong>${safe(item.owner || 'TREVORA member')}</strong></div><div><span>Published</span><strong>${safe(relativeTime(item.created_at))}</strong></div></div><div class="modal-actions listing-actions"><button class="button secondary" data-save="${safe(item.id)}" type="button">${appState.saved.includes(String(item.id))?'Remove saved':'Save item'}</button><button class="button secondary" data-action="close-modal" type="button">Back to listings</button></div></div></div>${ownerContactCard(item)}</article></div>`;
   }
 
   function allowedModules() {
@@ -810,6 +1117,7 @@
     button.disabled = true;
     button.textContent = 'Publishing…';
     $('#createError').textContent = '';
+    let assetId = 0;
     try {
       let image = '';
       const moduleId = $('#createModule').value;
@@ -820,14 +1128,17 @@
         form.append('category', moduleId);
         const upload = await request(endpoints.upload, { method:'POST', body:form });
         image = upload.url;
+        assetId = Number(upload.assetId)||0;
       }
-      await request(endpoints.listings, { method:'POST', body:{ module:moduleId, category:$('#createCategory').value, title:$('#createTitle').value.trim(), description:$('#createDescription').value.trim(), price:$('#createPrice').value.trim(), location:$('#createLocation').value.trim(), image } });
+      await request(endpoints.listings, { method:'POST', body:{ module:moduleId, category:$('#createCategory').value, title:$('#createTitle').value.trim(), description:$('#createDescription').value.trim(), price:$('#createPrice').value.trim(), location:$('#createLocation').value.trim(), image, assetId } });
+      assetId = 0;
       const data = await request(endpoints.listings);
       serverListings = data.listings || [];
       closeModal();
       navigate(moduleId);
       toast('Your listing is now live.');
     } catch (error) {
+      if(assetId>0)request(endpoints.upload,{method:'DELETE',body:{assetId}}).catch(cleanupError=>console.warn(cleanupError.message));
       $('#createError').textContent = error.message;
       button.disabled = false;
       button.textContent = 'Publish listing';
@@ -838,7 +1149,47 @@
     openProfilePanel('edit');
   }
 
-  function closeModal() { $('#modalRoot').innerHTML = ''; }
+  const modalFocusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const currentModalDialog = () => $('#modalRoot [role="dialog"]') || $('#modalRoot .modal');
+
+  function setModalBackgroundInert(enabled) {
+    ['noticeScreen','authScreen','appShell'].forEach(id => {
+      const element = document.getElementById(id);
+      if (element) element.inert = enabled;
+    });
+  }
+
+  function syncModalAccessibility() {
+    const dialog = currentModalDialog();
+    if (dialog) {
+      if (!modalIsOpen) {
+        modalReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        modalIsOpen = true;
+        setModalBackgroundInert(true);
+      }
+      requestAnimationFrame(() => {
+        const current = currentModalDialog();
+        if (!current || current.contains(document.activeElement)) return;
+        const target = current.querySelector('[autofocus],.modal-back,.modal-close,' + modalFocusableSelector);
+        if (target instanceof HTMLElement) target.focus();
+        else { current.tabIndex=-1; current.focus(); }
+      });
+      return;
+    }
+    if (!modalIsOpen) return;
+    modalIsOpen = false;
+    setModalBackgroundInert(false);
+    const returnTarget = modalReturnFocus;
+    modalReturnFocus = null;
+    if (returnTarget?.isConnected) requestAnimationFrame(()=>returnTarget.focus());
+  }
+
+  new MutationObserver(syncModalAccessibility).observe($('#modalRoot'), {childList:true,subtree:true});
+
+  function closeModal() {
+    $('#modalRoot').innerHTML = '';
+    syncModalAccessibility();
+  }
 
   function toggleSave(id) {
     const key = String(id);
@@ -851,26 +1202,78 @@
     else navigate(currentPage);
   }
 
-  function contactOwner(owner) {
-    closeModal();
-    const existing = appState.conversations.find(item => item.name === owner);
-    if (existing) activeConversation = existing.id;
-    else {
-      activeConversation = `c${Date.now()}`;
-      appState.conversations.unshift({id:activeConversation,name:owner,role:'TREVORA member',messages:[{mine:false,text:'Start your conversation here. Please keep personal and payment details safe.',time:'Now'}]});
-      saveState();
-    }
-    navigate('messages');
+  async function contactOwner(listingId) {
+    const item = listingById(listingId);
+    if (!item) return toast('That listing is no longer available.','error');
+    if (Number(item.is_owned) === 1) return toast('This is your own listing. Open your profile to manage it.','error');
+    try {
+      const data = await request(endpoints.chat,{method:'POST',body:{action:'start',listingId:Number(listingId)}});
+      activeConversation = data.conversationId;
+      messageListMode = false;
+      messageSearch = '';
+      messageFilter = 'all';
+      closeModal();
+      navigate('messages', { openThread:true });
+      toast(data.created ? `Conversation with ${item.owner || 'the owner'} started.` : 'Existing owner conversation opened.');
+    } catch (error) { toast(error.message,'error'); }
+  }
+
+  async function loadOlderMessages() {
+    if (!activeConversation || !messageNextBeforeId) return;
+    const pane = $('.chat-messages'), previousHeight = pane?.scrollHeight || 0;
+    try {
+      const data = await request(`${endpoints.chat}?conversationId=${encodeURIComponent(activeConversation)}&limit=80&beforeId=${encodeURIComponent(messageNextBeforeId)}`);
+      activeMessages = [...(data.messages||[]),...activeMessages];
+      messageHasMore = !!data.hasMore;
+      messageNextBeforeId = data.nextBeforeId || null;
+      renderMessageWorkspace();
+      requestAnimationFrame(()=>{const next=$('.chat-messages');if(next)next.scrollTop=Math.max(0,next.scrollHeight-previousHeight);});
+    } catch (error) { toast(error.message,'error'); }
+  }
+
+  async function deleteMessage(messageId) {
+    try {
+      await request(endpoints.chat,{method:'DELETE',body:{action:'delete_message',conversationId:activeConversation,messageId:Number(messageId)}});
+      const message=activeMessages.find(item=>String(item.id)===String(messageId));
+      if(message){message.deleted=true;message.text='This message was removed.';}
+      renderMessageWorkspace();
+      toast('Message removed.');
+    } catch (error) { toast(error.message,'error'); }
+  }
+
+  function openLeaveConversationConfirmation() {
+    const active=conversationRows.find(item=>String(item.id)===String(activeConversation));
+    if(!active)return;
+    $('#modalRoot').innerHTML=`<div class="modal-backdrop" data-action="close-modal"><form id="messageLeaveForm" class="modal" role="dialog" aria-modal="true" aria-labelledby="leaveMessageTitle"><header class="modal-head"><button class="modal-back" data-action="close-modal" type="button">${icon('arrow-left')} Back</button><div><span class="eyebrow">CONVERSATION CONTROL</span><h2 id="leaveMessageTitle">Leave conversation?</h2><p>${safe(active.name)} · ${safe(active.listing?.title||'Listing conversation')}</p></div><button class="modal-close" data-action="close-modal" type="button" aria-label="Back to conversation">${icon('x')}</button></header><p class="owner-safety">You can remove this conversation from your inbox. Existing messages remain protected for the other member.</p><p id="messageLeaveError" class="form-error"></p><div class="modal-actions"><button class="button secondary" data-action="close-modal" type="button">Back to messages</button><button class="button danger" type="submit">Leave conversation</button></div></form></div>`;
+  }
+
+  async function leaveConversation(event) {
+    event.preventDefault();
+    const button=event.target.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Leaving…';
+    try {
+      await request(endpoints.chat,{method:'DELETE',body:{action:'leave',conversationId:activeConversation}});
+      activeConversation='';activeMessages=[];messageListMode=true;closeModal();await renderMessages();toast('Conversation removed from your inbox.');
+    } catch(error){$('#messageLeaveError').textContent=error.message;button.disabled=false;button.textContent='Leave conversation';}
   }
 
   async function logout() {
     try { await request(endpoints.auth, { method:'POST', body:{action:'logout'} }); }
     catch (error) { console.warn(error.message); }
     clearInterval(notificationPoll);
+    clearInterval(messagePoll);
     user = null;
     profilePayload = null;
     appState = initialState();
     serverListings = [];
+    conversationRows = [];
+    activeMessages = [];
+    activeConversation = '';
+    messageUnreadCount = 0;
+    messageListMode = false;
+    messageConversationTotal = 0;
+    messageQueryTotal = 0;
+    messageConversationHasMore = false;
+    messageConversationNextOffset = 0;
     $('#authForm').reset();
     setAuthMode('login');
     setRole('student');
@@ -882,15 +1285,16 @@
   async function saveProfileForm(event) {
     event.preventDefault();
     const button=event.target.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Saving…';
+    let photoAssetId=0;
     try {
       let photo=profilePayload.profile.profile?.photo||'';
       const file=$('#profilePhotoInput')?.files?.[0];
-      if(file){const form=new FormData();form.append('image',file);form.append('category','profiles');const uploaded=await request(endpoints.upload,{method:'POST',body:form});photo=uploaded.url;}
-      const body={action:'update',name:$('#editName').value.trim(),email:$('#editEmail').value.trim(),phone:$('#editPhone').value.trim(),address:$('#editAddress').value.trim(),bio:$('#editBio').value.trim(),skills:$('#editSkills').value.split(',').map(item=>item.trim()).filter(Boolean),photo};
+      if(file){const form=new FormData();form.append('image',file);form.append('category','profiles');const uploaded=await request(endpoints.upload,{method:'POST',body:form});photo=uploaded.url;photoAssetId=Number(uploaded.assetId)||0;}
+      const body={action:'update',name:$('#editName').value.trim(),email:$('#editEmail').value.trim(),phone:$('#editPhone').value.trim(),address:$('#editAddress').value.trim(),bio:$('#editBio').value.trim(),skills:$('#editSkills').value.split(',').map(item=>item.trim()).filter(Boolean),photo,photoAssetId};
       if(user.role==='student')Object.assign(body,{university:$('#editUniversity').value.trim(),faculty:$('#editFaculty').value.trim(),department:$('#editDepartment').value.trim(),semester:$('#editSemester').value.trim(),studentId:$('#editStudentId').value.trim(),dateOfBirth:$('#editDob').value});
       if(user.role==='company')Object.assign(body,{companyName:$('#editCompanyName').value.trim(),designation:$('#editDesignation').value.trim(),industry:$('#editIndustry').value.trim(),website:$('#editWebsite').value.trim()});
-      await request(endpoints.profile,{method:'PUT',body});profileTab='details';profilePayload=await request(endpoints.profile);user=profilePayload.profile;updateIdentity();renderProfilePanel();toast('Profile updated successfully.');
-    }catch(error){const target=$('#profileEditError');if(target)target.textContent=error.message;else toast(error.message,'error');button.disabled=false;button.textContent='Save changes';}
+      await request(endpoints.profile,{method:'PUT',body});photoAssetId=0;profileTab='details';profilePayload=await request(endpoints.profile);user=profilePayload.profile;updateIdentity();renderProfilePanel();toast('Profile updated successfully.');
+    }catch(error){if(photoAssetId>0)request(endpoints.upload,{method:'DELETE',body:{assetId:photoAssetId}}).catch(cleanupError=>console.warn(cleanupError.message));const target=$('#profileEditError');if(target)target.textContent=error.message;else toast(error.message,'error');button.disabled=false;button.textContent='Save changes';}
   }
 
   async function removeProfilePhoto(){
@@ -909,6 +1313,14 @@
     if(!button&&notificationCard)return openNotificationTarget(notificationCard.dataset.openNotification);
     if(!button&&backdropAction){if(backdropAction===event.target||event.target.classList.contains('modal-backdrop')){if(backdropAction.dataset.action==='close-modal')closeModal();if(backdropAction.dataset.action==='profile-security-back')openProfilePanel('security');}return;}
     if (!button) return;
+    if (button.dataset.contactListing) return contactOwner(button.dataset.contactListing);
+    if (button.dataset.messageDelete) return deleteMessage(button.dataset.messageDelete);
+    if (button.dataset.messageListing) { const moduleId=button.dataset.module;const listingId=button.dataset.messageListing;if(modules[moduleId]){navigate(moduleId);setTimeout(()=>openDetails(listingId),0);}return; }
+    if (button.dataset.messageFilter) { messageFilter=button.dataset.messageFilter;return renderMessageWorkspace(); }
+    if (button.dataset.analyticsRange) { adminAnalyticsFilters.range=Number(button.dataset.analyticsRange)||30;return renderAdminAnalytics(); }
+    if (button.dataset.analyticsModule) { const role=button.dataset.analyticsScope==='all'?'all':adminAnalyticsFilters.role;adminFilters={q:'',role,module:button.dataset.analyticsModule,status:'all',category:'all',owner:0,sort:'newest'};return navigate('admin-content',{preserveAdminFilters:true}); }
+    if (button.dataset.analyticsRole) { adminFilters={q:'',role:button.dataset.analyticsRole,module:'all',status:'all',category:'all',owner:0,sort:'newest'};return navigate('admin-users',{preserveAdminFilters:true}); }
+    if (button.dataset.analyticsStatus) { adminFilters={q:'',role:adminAnalyticsFilters.role,module:'all',status:button.dataset.analyticsStatus,category:'all',owner:0,sort:'newest'};return navigate(button.dataset.statusType==='support'?'admin-support':'admin-reports',{preserveAdminFilters:true}); }
     if (button.dataset.nav) return navigate(button.dataset.nav);
     if (button.dataset.authTab) return setAuthMode(button.dataset.authTab);
     if (button.dataset.role) return setRole(button.dataset.role);
@@ -918,9 +1330,15 @@
     if (button.dataset.bookChoice) { bookPath.push(button.dataset.bookChoice); return renderBookFinder(); }
     if ('bookReset' in button.dataset) { activeCategory='Books';bookPath=[];return renderBookFinder(); }
     if (button.dataset.bookIndex !== undefined) { bookPath=bookPath.slice(0,Number(button.dataset.bookIndex));return renderBookFinder(); }
-    if (button.dataset.conversation) { activeConversation=button.dataset.conversation;return renderMessages(); }
+    if (button.dataset.conversation) { activeConversation=button.dataset.conversation;messageListMode=false;return renderMessages({silent:true}); }
     if (button.dataset.notificationFilter) { notificationFilter=button.dataset.notificationFilter;return loadNotifications(); }
     if(button.dataset.notificationAction)return updateNotification(button.dataset.id,button.dataset.notificationAction);
+    if(button.dataset.adminDashboardRole!==undefined){adminFilters={q:'',role:button.dataset.adminDashboardRole,status:'all',module:'all',category:'all',owner:0,sort:'newest'};currentPage='admin-content';return navigate('admin-content');}
+    if(button.dataset.adminUserEdit)return openAdminUserEditor(button.dataset.adminUserEdit);
+    if(button.dataset.adminContentEdit)return openAdminContentEditor(button.dataset.adminContentEdit);
+    if(button.dataset.adminMedia)return openAdminMedia(button.dataset.adminMedia);
+    if(button.dataset.adminOwnerContent){adminFilters={q:'',role:'all',status:'all',module:'all',category:'all',owner:Number(button.dataset.adminOwnerContent)||0,sort:'newest'};currentPage='admin-content';return navigate('admin-content');}
+    if('adminOwnerClear' in button.dataset){adminFilters.owner=0;return renderAdminContent();}
     if(button.dataset.adminUser)return openAdminUser(button.dataset.adminUser);
     if(button.dataset.adminContent)return openAdminContent(button.dataset.adminContent);
     if(button.dataset.adminReport)return openAdminReport(button.dataset.adminReport);
@@ -931,9 +1349,9 @@
     if(button.dataset.adminNoticePreview)return openAdminNoticePreview(button.dataset.adminNoticePreview);
     if('adminNoticeDraftPreview' in button.dataset){const draft={title:$('#adminNoticeTitle').value.trim()||'Untitled notice',message:$('#adminNoticeMessage').value.trim()||'Add a message to preview.',type:$('#adminNoticeType').value,priority:$('#adminNoticePriority').value,publishedAt:$('#adminNoticePublish').value||new Date()};return openAdminNoticePreview(0,draft);}
     if(button.dataset.adminNoticeState){request(endpoints.admin,{method:'POST',body:{action:'notice_state',id:Number(button.dataset.id),mode:button.dataset.adminNoticeState}}).then(data=>{toast(data.message);renderAdminNotices();}).catch(error=>toast(error.message,'error'));return;}
-    if(button.dataset.adminRole!==undefined){adminFilters.role=button.dataset.adminRole;adminFilters.status='all';return renderAdminUsers();}
+    if(button.dataset.adminRole!==undefined){adminFilters.role=button.dataset.adminRole;adminFilters.status='all';if(currentPage==='admin-content')return renderAdminContent();if(currentPage==='admin-media')return renderAdminMedia();return renderAdminUsers();}
     if(button.dataset.adminModule!==undefined){adminFilters.module=button.dataset.adminModule;adminFilters.status='all';return renderAdminContent();}
-    if(button.dataset.adminStatus!==undefined){adminFilters.status=button.dataset.adminStatus;if(currentPage==='admin-users')return renderAdminUsers();if(currentPage==='admin-reports')return renderAdminReports();if(currentPage==='admin-support')return renderAdminSupport();}
+    if(button.dataset.adminStatus!==undefined){adminFilters.status=button.dataset.adminStatus;if(currentPage==='admin-users')return renderAdminUsers();if(currentPage==='admin-content')return renderAdminContent();if(currentPage==='admin-media')return renderAdminMedia();if(currentPage==='admin-reports')return renderAdminReports();if(currentPage==='admin-support')return renderAdminSupport();}
     if(button.dataset.adminNoticeFilter!==undefined){adminNoticeFilter=button.dataset.adminNoticeFilter;return renderAdminNotices();}
     if(button.dataset.createModule){$('#createModule').value=button.dataset.createModule;$$('[data-create-module]').forEach(item=>item.classList.toggle('selected',item===button));updateCreateCategories();return;}
     if(button.dataset.createCategory){$('#createCategory').value=button.dataset.createCategory;$$('[data-create-category]').forEach(item=>item.classList.toggle('selected',item===button));return;}
@@ -948,9 +1366,17 @@
       case 'open-profile': openProfilePanel('details'); break;
       case 'open-notifications': openNotificationPanel(); break;
       case 'open-create': openCreate(button.dataset.module || ''); break;
+      case 'go-back': goBack(); break;
+      case 'message-back-list': messageListMode=true;$('.messages-layout')?.classList.remove('thread-open');break;
+      case 'message-refresh': renderMessages({silent:true});break;
+      case 'message-load-more': loadMoreConversationRows();break;
+      case 'message-load-older': loadOlderMessages();break;
+      case 'message-leave-confirm': openLeaveConversationConfirmation();break;
+      case 'analytics-refresh': renderAdminAnalytics();break;
+      case 'analytics-export': downloadAnalyticsCsv();break;
       case 'close-modal': closeModal(); break;
       case 'profile-security-back': openProfilePanel('security'); break;
-      case 'contact-owner': contactOwner(button.dataset.owner); break;
+      case 'contact-owner': contactOwner(button.dataset.listing || button.dataset.owner); break;
       case 'edit-profile': openEditProfile(); break;
       case 'profile-create': closeModal();openCreate();break;
       case 'create-next': advanceCreate();break;
@@ -977,6 +1403,18 @@
       try{const data=await request(endpoints.admin,{method:'POST',body:{action:form.dataset.adminAction,id:Number(form.dataset.id),status:form.dataset.status,reason:$('#adminConfirmReason').value.trim()}});toast(data.message);await refreshAdminPage();}
       catch(error){$('#adminConfirmError').textContent=error.message;button.disabled=false;button.textContent='Confirm action';}return;
     }
+    if(event.target.id==='adminUserEditForm'){
+      event.preventDefault();const form=event.target,button=form.querySelector('button[type="submit"]'),nextRole=$('#adminEditUserRole').value,reason=$('#adminEditUserReason').value.trim();$('#adminUserEditError').textContent='';
+      if(nextRole!==form.dataset.originalRole&&!reason){$('#adminUserEditError').textContent='Enter an admin reason before changing this account role.';return;}
+      button.disabled=true;button.textContent='Saving…';
+      try{const data=await request(endpoints.admin,{method:'POST',body:{action:'user_update',id:Number(form.dataset.id),name:$('#adminEditUserName').value.trim(),email:$('#adminEditUserEmail').value.trim(),phone:$('#adminEditUserPhone').value.trim(),role:nextRole,organization:$('#adminEditUserOrganization').value.trim(),reason}});if(adminCache.userDetails)delete adminCache.userDetails[String(form.dataset.id)];toast(data.message);await refreshAdminPage();}
+      catch(error){$('#adminUserEditError').textContent=error.message;button.disabled=false;button.innerHTML=`${icon('check')} Save user`;}return;
+    }
+    if(event.target.id==='adminContentEditForm'){
+      event.preventDefault();const form=event.target,button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Saving…';$('#adminContentEditError').textContent='';
+      try{const data=await request(endpoints.admin,{method:'POST',body:{action:'listing_update',id:Number(form.dataset.id),module:$('#adminEditContentModule').value,category:$('#adminEditContentCategory').value.trim(),title:$('#adminEditContentTitle').value.trim(),description:$('#adminEditContentDescription').value.trim(),price:$('#adminEditContentPrice').value.trim(),location:$('#adminEditContentLocation').value.trim(),image:$('#adminEditContentImage').value.trim(),reason:$('#adminEditContentReason').value.trim()}});toast(data.message);await refreshAdminPage();}
+      catch(error){$('#adminContentEditError').textContent=error.message;button.disabled=false;button.innerHTML=`${icon('check')} Save changes`;}return;
+    }
     if(event.target.id==='adminNoticeForm'){
       event.preventDefault();const form=event.target,button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Saving…';$('#adminNoticeError').textContent='';
       try{const data=await request(endpoints.admin,{method:'POST',body:{action:'notice_save',id:Number(form.dataset.id),title:$('#adminNoticeTitle').value.trim(),message:$('#adminNoticeMessage').value.trim(),type:$('#adminNoticeType').value,priority:$('#adminNoticePriority').value,publishedAt:$('#adminNoticePublish').value.replace('T',' '),expiresAt:$('#adminNoticeExpiry').value.replace('T',' '),active:$('#adminNoticeActive').checked,pinned:$('#adminNoticePinned').checked}});toast(data.message);await loadNotice();closeModal();renderAdminNotices();}
@@ -1000,12 +1438,17 @@
     if (event.target.id === 'createForm') return submitCreate(event);
     if (event.target.id === 'chatForm') {
       event.preventDefault();
-      const input=$('#chatInput'),text=input.value.trim();
-      if(!text)return;
-      const conversation=appState.conversations.find(item=>item.id===activeConversation);
-      conversation.messages.push({mine:true,text,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
-      saveState();renderMessages();return;
+      const input=$('#chatInput'),text=input.value.trim(),button=event.target.querySelector('button[type="submit"]');
+      if(!text||!activeConversation)return;
+      button.disabled=true;button.innerHTML=`${icon('send')} <span>Sending…</span>`;
+      try{
+        const token=globalThis.crypto?.randomUUID?.()||`msg-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        const data=await request(endpoints.chat,{method:'POST',body:{action:'send',conversationId:activeConversation,message:text,clientToken:token}});
+        input.value='';activeMessages.push(data.message);messageUnreadCount=Number(data.unreadCount)||messageUnreadCount;await renderMessages({silent:true});
+      }catch(error){toast(error.message,'error');button.disabled=false;button.innerHTML=`${icon('send')} <span>Send</span>`;input.focus();}
+      return;
     }
+    if(event.target.id==='messageLeaveForm')return leaveConversation(event);
     if (event.target.id === 'profileEditForm') return saveProfileForm(event);
     if (event.target.id === 'passwordForm') {
       event.preventDefault();const button=event.target.querySelector('button[type="submit"]');const next=$('#newPassword').value;if(next!==$('#confirmNewPassword').value)return toast('New passwords do not match.','error');button.disabled=true;button.textContent='Changing…';
@@ -1024,13 +1467,6 @@
       catch(error){toast(error.message,'error');}
       finally{button.disabled=false;button.textContent='Submit support request';} return;
     }
-    if (event.target.id === 'noticeForm') {
-      event.preventDefault();
-      const button=event.target.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Publishing…';
-      try { await request(endpoints.notices,{method:'POST',body:{title:$('#noticeFormTitle').value.trim(),message:$('#noticeFormMessage').value.trim(),type:$('#noticeFormType').value,priority:$('#noticeFormPriority').value}});await loadNotice();event.target.reset();toast('Opening notice published.'); }
-      catch(error){toast(error.message,'error');}
-      finally{button.disabled=false;button.textContent='Publish notice';} return;
-    }
     if(event.target.id==='adminNotificationForm'){
       event.preventDefault();const button=event.target.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Sending…';
       try{const data=await request(endpoints.notifications,{method:'POST',body:{action:'send',targetRole:$('#adminNotificationAudience').value,priority:$('#adminNotificationPriority').value,title:$('#adminNotificationTitle').value.trim(),message:$('#adminNotificationMessage').value.trim()}});event.target.reset();toast(`Notification sent to ${data.sent} accounts.`);loadNotificationBadge();}
@@ -1041,16 +1477,23 @@
   document.addEventListener('change', event => {
     if (event.target.id === 'sortSelect') { activeSort=event.target.value;renderModule(currentPage); }
     if (event.target.id === 'createModule') updateCreateCategories();
-    if (event.target.id === 'themeToggle') { appState.theme=event.target.checked?'light':'dark';applyPreferences();saveState(); }
+    if (event.target.matches('[data-theme-toggle]')) { appState.theme=event.target.checked?'light':'dark';applyPreferences();saveState(); }
     if (event.target.id === 'compactToggle') { appState.compact=event.target.checked;applyPreferences();saveState(); }
     if (event.target.id === 'motionToggle') { appState.reducedMotion=event.target.checked;applyPreferences();saveState(); }
     if (event.target.id === 'textSizeSelect') { appState.textSize=Number(event.target.value);applyPreferences();saveState(); }
     if(event.target.id==='notificationStatus'){notificationStatus=event.target.value;loadNotifications();}
     if(event.target.id==='notificationSort'){notificationSort=event.target.value;loadNotifications();}
     if(event.target.id==='adminRoleFilter'){adminFilters.role=event.target.value;return renderAdminUsers();}
+    if(event.target.id==='adminContentRoleFilter'){adminFilters.role=event.target.value;return renderAdminContent();}
     if(event.target.id==='adminModuleFilter'){adminFilters.module=event.target.value;return renderAdminContent();}
-    if(event.target.id==='adminStatusFilter'){adminFilters.status=event.target.value;if(currentPage==='admin-users')return renderAdminUsers();if(currentPage==='admin-content')return renderAdminContent();if(currentPage==='admin-reports')return renderAdminReports();if(currentPage==='admin-support')return renderAdminSupport();}
+    if(event.target.id==='adminMediaRoleFilter'){adminFilters.role=event.target.value;return renderAdminMedia();}
+    if(event.target.id==='adminMediaStatusFilter'){adminFilters.status=event.target.value;return renderAdminMedia();}
+    if(event.target.id==='adminMediaCategoryFilter'){adminFilters.category=event.target.value;return renderAdminMedia();}
+    if(event.target.id==='adminQueueRoleFilter'){adminFilters.role=event.target.value;adminFilters.status='all';return currentPage==='admin-reports'?renderAdminReports():renderAdminSupport();}
+    if(event.target.id==='adminStatusFilter'){adminFilters.status=event.target.value;if(currentPage==='admin-users')return renderAdminUsers();if(currentPage==='admin-content')return renderAdminContent();if(currentPage==='admin-media')return renderAdminMedia();if(currentPage==='admin-reports')return renderAdminReports();if(currentPage==='admin-support')return renderAdminSupport();}
     if(event.target.id==='adminSort'){adminFilters.sort=event.target.value;if(currentPage==='admin-users')return renderAdminUsers();if(currentPage==='admin-content')return renderAdminContent();}
+    if(event.target.id==='adminAnalyticsRange'){adminAnalyticsFilters.range=Number(event.target.value)||30;return renderAdminAnalytics();}
+    if(event.target.id==='adminAnalyticsRole'){adminAnalyticsFilters.role=event.target.value;return renderAdminAnalytics();}
     if(event.target.id==='maintenanceMode'){const value=event.target.checked?'1':'0';event.target.checked=!event.target.checked;return openAdminSettingConfirmation('maintenance_mode',value,value==='1'?'Enable maintenance mode?':'Disable maintenance mode?');}
     if(event.target.id==='openingNoticesEnabled'){request(endpoints.admin,{method:'POST',body:{action:'setting_update',key:'opening_notices_enabled',value:event.target.checked?'1':'0'}}).then(data=>toast(data.message)).catch(error=>toast(error.message,'error'));return;}
     if(event.target.id==='announcementsEnabled'){request(endpoints.admin,{method:'POST',body:{action:'setting_update',key:'announcements_enabled',value:event.target.checked?'1':'0'}}).then(data=>toast(data.message)).catch(error=>toast(error.message,'error'));return;}
@@ -1061,24 +1504,39 @@
   });
 
   document.addEventListener('input', event => {
-    if (event.target.id === 'conversationSearch') renderMessages();
+    if (event.target.id === 'conversationSearch') { const value=event.target.value;clearTimeout(event.target._searchTimer);event.target._searchTimer=setTimeout(()=>{messageSearch=value.trim();messageListMode=true;renderMessages();},300); }
+    if(event.target.id==='chatInput'){const counter=$('#chatCharacterCount');if(counter)counter.textContent=`${event.target.value.length} / 2000`;event.target.style.height='auto';event.target.style.height=`${Math.min(132,event.target.scrollHeight)}px`;}
     if(event.target.id==='moduleSearch'){moduleSearch=event.target.value;renderModule(currentPage);const input=$('#moduleSearch');if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length);}}
     if(event.target.id==='notificationSearch'){notificationSearch=event.target.value;clearTimeout(event.target._searchTimer);event.target._searchTimer=setTimeout(loadNotifications,300);}
-    if(event.target.id==='adminSearch'){clearTimeout(event.target._searchTimer);const value=event.target.value;event.target._searchTimer=setTimeout(()=>{adminFilters.q=value;if(currentPage==='admin-users')renderAdminUsers();if(currentPage==='admin-content')renderAdminContent();if(currentPage==='admin-reports')renderAdminReports();if(currentPage==='admin-support')renderAdminSupport();},350);}
+    if(event.target.id==='adminSearch'){clearTimeout(event.target._searchTimer);const value=event.target.value;event.target._searchTimer=setTimeout(()=>{adminFilters.q=value;if(currentPage==='admin-users')renderAdminUsers();if(currentPage==='admin-content')renderAdminContent();if(currentPage==='admin-media')renderAdminMedia();if(currentPage==='admin-reports')renderAdminReports();if(currentPage==='admin-support')renderAdminSupport();},350);}
   });
 
   $('#noticeAgree').addEventListener('change', event => { $('#continueBtn').disabled=!event.target.checked; });
   $('#continueBtn').addEventListener('click', () => user ? enterApp() : showScreen('auth'));
   $('#sideToggle').addEventListener('click', () => { appState.sidebarPinned=!appState.sidebarPinned;applyPreferences();saveState(); });
+  $('#themeShortcut').addEventListener('click', toggleTheme);
   $('#mobileMenu').addEventListener('click', () => setMobileMenu(!$('#sidebar').classList.contains('mobile-open')));
   $('#mobileMenuClose').addEventListener('click', () => setMobileMenu(false));
   $('#mobileNavBackdrop').addEventListener('click', () => setMobileMenu(false));
+  const mobileLayoutQuery=window.matchMedia('(max-width: 820px)');
+  const resetMobileMenuAtDesktop=event=>{if(!event.matches)setMobileMenu(false);};
+  if(mobileLayoutQuery.addEventListener)mobileLayoutQuery.addEventListener('change',resetMobileMenuAtDesktop);
+  else mobileLayoutQuery.addListener(resetMobileMenuAtDesktop);
   $('#createBtn').addEventListener('click', () => user?.role==='admin' ? navigate('admin-notices') : openCreate());
   document.addEventListener('keydown', event => {
+    const dialog=currentModalDialog();
+    if(dialog&&event.key==='Tab'){
+      const focusable=$$(modalFocusableSelector,dialog).filter(node=>node.getClientRects().length&&node.getAttribute('aria-hidden')!=='true');
+      if(!focusable.length){event.preventDefault();dialog.tabIndex=-1;dialog.focus();return;}
+      const first=focusable[0],last=focusable[focusable.length-1];
+      if(!dialog.contains(document.activeElement)){event.preventDefault();(event.shiftKey?last:first).focus();return;}
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();return;}
+      if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();return;}
+    }
     const notificationCard=event.target.closest?.('[data-open-notification]');
     if(notificationCard&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openNotificationTarget(notificationCard.dataset.openNotification);return;}
     if (event.key==='Escape') { closeModal();setMobileMenu(false); }
   });
 
-  (async function init(){ hydrateIcons();const route=new URLSearchParams(location.search);setAuthMode(route.get('register')==='1'?'register':'login');setRole('student');await Promise.all([loadNotice(),detectSession()]);if(user?.role==='admin'||(user&&route.has('page')))await enterApp();else if(route.get('signin')==='1'||route.get('register')==='1')showScreen('auth');else showScreen('notice'); })();
+  (async function init(){ hydrateIcons();const route=new URLSearchParams(location.search);setAuthMode(route.get('register')==='1'?'register':'login');setRole('student');await Promise.all([loadNotice(),detectSession()]);if(user?.role==='admin'||(user&&route.has('page')))await enterApp();else if(route.get('signin')==='1'||route.get('register')==='1'||!openingNoticeAvailable)showScreen('auth');else showScreen('notice'); })();
 })();

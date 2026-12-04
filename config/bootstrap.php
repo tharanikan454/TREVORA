@@ -4,6 +4,7 @@ declare(strict_types=1);
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
+date_default_timezone_set('Asia/Colombo');
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     ini_set('session.use_strict_mode', '1');
@@ -20,29 +21,6 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
-}
-
-function trevora_local_runtime(): bool
-{
-    $host = strtolower((string)($_SERVER['SERVER_NAME'] ?? $_SERVER['HTTP_HOST'] ?? ''));
-    $host = trim($host, '[]');
-    if ($host === '::1') return true;
-    $host = (string)preg_replace('/:\d+$/', '', $host);
-    return in_array($host, ['localhost','127.0.0.1','::1'], true);
-}
-
-function trevora_database_name(): string
-{
-    $name = trim((string)(getenv('TREVORA_DB_NAME') ?: 'trevora_db'));
-    if (!preg_match('/^[A-Za-z0-9_]+$/', $name)) throw new RuntimeException('Invalid TREVORA database name.');
-    return $name;
-}
-
-function trevora_env_enabled(string $key, bool $default): bool
-{
-    $value = getenv($key);
-    if ($value === false || trim((string)$value) === '') return $default;
-    return in_array(strtolower(trim((string)$value)), ['1','true','yes','on'], true);
 }
 
 function server_pdo(): PDO
@@ -63,22 +41,63 @@ function db(): PDO
     static $pdo = null;
     if ($pdo instanceof PDO) return $pdo;
 
-    $database = trevora_database_name();
-    if (trevora_env_enabled('TREVORA_DB_AUTO_CREATE', trevora_local_runtime())) {
-        $server = server_pdo();
-        $server->exec("CREATE DATABASE IF NOT EXISTS `{$database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-    }
+    $server = server_pdo();
+    $server->exec("CREATE DATABASE IF NOT EXISTS trevora_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
     $host = getenv('TREVORA_DB_HOST') ?: '127.0.0.1';
     $port = getenv('TREVORA_DB_PORT') ?: '3306';
     $user = getenv('TREVORA_DB_USER') ?: 'root';
     $pass = getenv('TREVORA_DB_PASSWORD') ?: '';
-    $pdo = new PDO("mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4", $user, $pass, [
+    $pdo = new PDO("mysql:host={$host};port={$port};dbname=trevora_db;charset=utf8mb4", $user, $pass, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
+    $pdo->exec("SET time_zone = '+05:30'");
     bootstrap_schema($pdo);
     return $pdo;
+}
+
+function platform_setting(PDO $pdo, string $key, string $default = ''): string
+{
+    $statement = $pdo->prepare('SELECT setting_value FROM platform_settings WHERE setting_key = ? LIMIT 1');
+    $statement->execute([$key]);
+    $value = $statement->fetchColumn();
+    return $value === false ? $default : (string)$value;
+}
+
+function asset_storage_paths(string $relativePath): ?array
+{
+    $normalized = str_replace('\\', '/', trim($relativePath));
+    if (!preg_match('#^uploads/([a-z0-9_-]{1,80})/([a-f0-9]{32}\.(?:jpg|png|webp))$#', $normalized, $matches)) return null;
+    $projectRoot = dirname(__DIR__);
+    $privateRoot = dirname($projectRoot) . DIRECTORY_SEPARATOR . 'trevora-private-uploads';
+    $suffix = $matches[1] . DIRECTORY_SEPARATOR . $matches[2];
+    return [
+        'public' => $projectRoot . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . $suffix,
+        'private' => $privateRoot . DIRECTORY_SEPARATOR . $suffix,
+    ];
+}
+
+function quarantine_asset_file(string $relativePath): bool
+{
+    $paths = asset_storage_paths($relativePath);
+    if (!$paths) return false;
+    if (is_file($paths['private'])) return true;
+    if (!is_file($paths['public'])) return false;
+    $directory = dirname($paths['private']);
+    if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) return false;
+    return rename($paths['public'], $paths['private']);
+}
+
+function restore_asset_file(string $relativePath): bool
+{
+    $paths = asset_storage_paths($relativePath);
+    if (!$paths) return false;
+    if (is_file($paths['public'])) return true;
+    if (!is_file($paths['private'])) return false;
+    $directory = dirname($paths['public']);
+    if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) return false;
+    return rename($paths['private'], $paths['public']);
 }
 
 function bootstrap_schema(PDO $pdo): void
@@ -138,6 +157,66 @@ function bootstrap_schema(PDO $pdo): void
         INDEX idx_listings_owner (user_id, status),
         CONSTRAINT fk_listing_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS upload_assets (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id BIGINT UNSIGNED NOT NULL,
+        category VARCHAR(80) NOT NULL,
+        path VARCHAR(500) NOT NULL UNIQUE,
+        mime_type VARCHAR(100) NOT NULL,
+        byte_size BIGINT UNSIGNED NOT NULL,
+        width INT UNSIGNED NOT NULL,
+        height INT UNSIGNED NOT NULL,
+        status ENUM('active','quarantined','deleted') NOT NULL DEFAULT 'active',
+        related_type VARCHAR(60) DEFAULT NULL,
+        related_id VARCHAR(100) DEFAULT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_upload_assets_owner (user_id, status, created_at),
+        INDEX idx_upload_assets_relation (related_type, related_id),
+        CONSTRAINT fk_upload_asset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS chat_conversations (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        listing_id BIGINT UNSIGNED NOT NULL,
+        owner_user_id BIGINT UNSIGNED NOT NULL,
+        interested_user_id BIGINT UNSIGNED NOT NULL,
+        status ENUM('active','closed') NOT NULL DEFAULT 'active',
+        owner_last_read_message_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        interested_last_read_message_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        owner_last_read_at DATETIME DEFAULT NULL,
+        interested_last_read_at DATETIME DEFAULT NULL,
+        owner_left_at DATETIME DEFAULT NULL,
+        interested_left_at DATETIME DEFAULT NULL,
+        last_message_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_chat_listing_interested (listing_id, interested_user_id),
+        INDEX idx_chat_owner_activity (owner_user_id, owner_left_at, last_message_at),
+        INDEX idx_chat_interested_activity (interested_user_id, interested_left_at, last_message_at),
+        CONSTRAINT fk_chat_conversation_listing FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE,
+        CONSTRAINT fk_chat_conversation_owner FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE CASCADE,
+        CONSTRAINT fk_chat_conversation_interested FOREIGN KEY (interested_user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS chat_messages (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        conversation_id BIGINT UNSIGNED NOT NULL,
+        sender_user_id BIGINT UNSIGNED NOT NULL,
+        body TEXT NOT NULL,
+        message_type ENUM('text','system') NOT NULL DEFAULT 'text',
+        client_token VARCHAR(80) DEFAULT NULL,
+        deleted_at DATETIME DEFAULT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_chat_message_client_token (conversation_id, sender_user_id, client_token),
+        INDEX idx_chat_messages_thread (conversation_id, id),
+        INDEX idx_chat_messages_unread (conversation_id, sender_user_id, deleted_at, created_at),
+        CONSTRAINT fk_chat_message_conversation FOREIGN KEY (conversation_id) REFERENCES chat_conversations(id) ON DELETE CASCADE,
+        CONSTRAINT fk_chat_message_sender FOREIGN KEY (sender_user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    migrate_chat_schema($pdo);
 
     $pdo->exec("CREATE TABLE IF NOT EXISTS support_tickets (
         id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -263,62 +342,21 @@ function bootstrap_schema(PDO $pdo): void
         CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+    // Demo accounts require an explicit password from the local PHP environment.
+    $accessAccounts = [
+        ['student', 'TREVORA Student', 'tstudent@gmail.com'],
+        ['company', 'TREVORA Company', 'tcompany@gmail.com'],
+        ['public', 'TREVORA Public', 'tpublic@gmail.com'],
+        ['admin', 'TREVORA Administrator', 'trevora@gmail.com'],
+    ];
     $find = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
-    $insert = $pdo->prepare('INSERT INTO users (role, full_name, email, password_hash, profile_json, status) VALUES (?, ?, ?, ?, ?, \'active\')');
-    if (trevora_env_enabled('TREVORA_SEED_DEMO_ACCOUNTS', trevora_local_runtime())) {
-        $demoAccounts = [
-            ['student', 'TREVORA Student', 'tstudent@gmail.com', 'student454'],
-            ['company', 'TREVORA Company', 'tcompany@gmail.com', 'company454'],
-            ['public', 'TREVORA Public', 'tpublic@gmail.com', 'public454'],
-            ['admin', 'TREVORA Administrator', 'trevora@gmail.com', 'trevora454'],
-        ];
-        foreach ($demoAccounts as [$role, $name, $email, $password]) {
-            $find->execute([$email]);
-            if (!$find->fetch()) {
-                $insert->execute([$role, $name, $email, password_hash($password, PASSWORD_DEFAULT), json_encode(['bio' => 'Internal localhost test account'], JSON_UNESCAPED_UNICODE)]);
-            }
-        }
-    }
-
-    $productionAdminEmail = strtolower(trim((string)(getenv('TREVORA_ADMIN_EMAIL') ?: '')));
-    $productionAdminPassword = (string)(getenv('TREVORA_ADMIN_PASSWORD') ?: '');
-    $productionAdminName = trim((string)(getenv('TREVORA_ADMIN_NAME') ?: 'TREVORA Administrator'));
-    if (filter_var($productionAdminEmail, FILTER_VALIDATE_EMAIL) && strlen($productionAdminPassword) >= 12) {
-        $find->execute([$productionAdminEmail]);
+    $insert = $pdo->prepare('INSERT IGNORE INTO users (role, full_name, email, password_hash, profile_json, status) VALUES (?, ?, ?, ?, ?, \'active\')');
+    foreach ($accessAccounts as [$role, $name, $email]) {
+        $password = getenv('TREVORA_DEMO_' . strtoupper($role) . '_PASSWORD');
+        if ($password === false || strlen($password) < 12) continue;
+        $find->execute([$email]);
         if (!$find->fetch()) {
-            $insert->execute(['admin', $productionAdminName, $productionAdminEmail, password_hash($productionAdminPassword, PASSWORD_DEFAULT), json_encode(['bio' => 'TREVORA platform administrator'], JSON_UNESCAPED_UNICODE)]);
-        }
-    }
-
-    $noticeCount = (int)$pdo->query('SELECT COUNT(*) FROM notices')->fetchColumn();
-    if ($noticeCount === 0) {
-        $adminId = (int)$pdo->query("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1")->fetchColumn();
-        $statement = $pdo->prepare('INSERT INTO notices (title, message, notice_type, priority, is_active, is_pinned, created_by) VALUES (?, ?, ?, ?, 1, 1, ?)');
-        $statement->execute([
-            'Welcome to the TREVORA community',
-            "TREVORA connects students, universities, trusted companies and accommodation providers in one safe, modern digital ecosystem. Discover opportunities, exchange campus essentials, find services and accommodation, join activities and communicate with your community from one place.\n\nPlease keep your account information private, verify listing details before making a commitment and use the report tools whenever something does not feel right.",
-            'General', 'Important', $adminId ?: null,
-        ]);
-    }
-
-    $notificationCount = (int)$pdo->query('SELECT COUNT(*) FROM notifications')->fetchColumn();
-    if ($notificationCount === 0) {
-        $users = $pdo->query('SELECT id, role FROM users')->fetchAll();
-        $insertNotification = $pdo->prepare('INSERT INTO notifications (user_id, notification_type, title, message, related_module, related_id, target, priority, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, DATE_SUB(NOW(), INTERVAL ? MINUTE))');
-        foreach ($users as $account) {
-            $userId = (int)$account['id'];
-            $role = (string)$account['role'];
-            $insertNotification->execute([$userId, 'system', 'Welcome to your TREVORA account', 'Your secure campus workspace is ready. Review your profile and notification preferences.', 'profile', null, 'profile:details', 'normal', 4]);
-            $insertNotification->execute([$userId, 'announcement', 'Community safety reminder', 'Verify listing details before payments and meet other members in suitable public locations.', 'announcements', null, 'announcements', 'important', 65]);
-            if ($role === 'student') {
-                $insertNotification->execute([$userId, 'message', 'New message from Nimali', 'The mathematics book set is still available for collection.', 'messages', 'c1', 'messages:c1', 'normal', 9]);
-                $insertNotification->execute([$userId, 'internship', 'Internship match available', 'A Software Engineering Intern role matches your interests.', 'internships', 'i1', 'internships:i1', 'normal', 38]);
-                $insertNotification->execute([$userId, 'event', 'AI Summit begins tomorrow', 'Your saved Campus Innovation & AI Summit starts at 9:00 AM.', 'events', 'e1', 'events:e1', 'normal', 190]);
-            } elseif ($role === 'company') {
-                $insertNotification->execute([$userId, 'internship', 'Internship workspace ready', 'You can now publish internships and review applicant activity.', 'internships', null, 'internships', 'normal', 25]);
-            } elseif ($role === 'public') {
-                $insertNotification->execute([$userId, 'accommodation', 'New accommodation listings', 'Fresh student-friendly accommodation is now available.', 'accommodation', 'a1', 'accommodation:a1', 'normal', 44]);
-            }
+            $insert->execute([$role, $name, $email, password_hash($password, PASSWORD_DEFAULT), json_encode(['bio' => 'TREVORA local access account'], JSON_UNESCAPED_UNICODE)]);
         }
     }
 }
@@ -352,6 +390,20 @@ function migrate_admin_schema(PDO $pdo): void
     $column->execute([$schema, 'support_tickets', 'priority']);
     if (!$column->fetchColumn()) {
         $pdo->exec("ALTER TABLE support_tickets ADD priority ENUM('low','normal','high','critical') NOT NULL DEFAULT 'normal' AFTER message");
+    }
+}
+
+function migrate_chat_schema(PDO $pdo): void
+{
+    $schema = (string)$pdo->query('SELECT DATABASE()')->fetchColumn();
+    $column = $pdo->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1');
+    $column->execute([$schema, 'chat_conversations', 'owner_last_read_message_id']);
+    if (!$column->fetchColumn()) {
+        $pdo->exec('ALTER TABLE chat_conversations ADD owner_last_read_message_id BIGINT UNSIGNED NOT NULL DEFAULT 0 AFTER status');
+    }
+    $column->execute([$schema, 'chat_conversations', 'interested_last_read_message_id']);
+    if (!$column->fetchColumn()) {
+        $pdo->exec('ALTER TABLE chat_conversations ADD interested_last_read_message_id BIGINT UNSIGNED NOT NULL DEFAULT 0 AFTER owner_last_read_message_id');
     }
 }
 
@@ -399,7 +451,23 @@ function session_user(): ?array
 function require_user(?array $roles = null): array
 {
     $user = session_user();
-    if (!$user) json_response(['error' => 'Authentication required.'], 401);
+    if (!$user || empty($user['id'])) json_response(['error' => 'Authentication required.'], 401);
+    $pdo = db();
+    $statement = $pdo->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
+    $statement->execute([(int)$user['id']]);
+    $row = $statement->fetch();
+    if (!$row || (string)$row['status'] !== 'active') {
+        unset($_SESSION['user'], $_SESSION['user_id'], $_SESSION['role'], $_SESSION['name'], $_SESSION['profile_photo'], $_SESSION['authenticated']);
+        json_response(['error' => 'This account is not currently active. Sign in again or contact TREVORA support.'], 403);
+    }
+    $user = public_user($row);
+    $_SESSION['user'] = $user;
+    $_SESSION['user_id'] = (int)$user['id'];
+    $_SESSION['role'] = (string)$user['role'];
+    $_SESSION['name'] = (string)$user['name'];
+    if ((string)$user['role'] !== 'admin' && platform_setting($pdo, 'maintenance_mode', '0') === '1') {
+        json_response(['error' => 'TREVORA is currently in maintenance mode. Please try again later.'], 503);
+    }
     if ($roles !== null && !in_array($user['role'], $roles, true)) {
         json_response(['error' => 'You do not have permission to perform this action.'], 403);
     }

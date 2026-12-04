@@ -1,15 +1,14 @@
 # TREVORA verification
 
-## GitHub main branch
-
-The existing PHP implementation and Git history were preserved. Syntax checks passed for 91 PHP files and 28 JavaScript files. The existing branch has a different runtime layout and configuration from the supplied academic snapshot.
-
-## Supplied academic snapshot
+Source tested: the supplied local academic snapshot. Environment: Windows, PHP 8.2.12, MariaDB 10.4.32 in an isolated database, and Node.js 24.
 
 | Check | Expected result | Observed |
 | --- | --- | --- |
-| Syntax | PHP and JS parse | Passed, 92 PHP files and 29 JavaScript files |
-| Bundled integration suite | Local sign-in, listing, support, reports and moderation checks complete | Passed, 73 assertions on PHP 8.2 and MariaDB 10.4 |
-| Browser smoke suite | The layout and member workflows work at desktop and mobile widths | Failed after 90 passing assertions. At a 320 × 568 viewport the message composer extended below the visible thread workspace. Later checks did not execute. |
+| PHP and JavaScript syntax | Source parses successfully | Passed, 92 PHP and 29 JavaScript files |
+| Account and role workflows | Supported roles authenticate and can perform their permitted actions | Passed in the bundled integration suite |
+| Listing, messaging and moderator workflows | Demo records can be created and managed inside their relevant workflows | Passed in the bundled integration suite |
+| Integration suite | Bundled assertions complete | Passed, 73 checks |
+| Clean database startup | Initial request works with demo passwords unset and creates no accounts | Passed, HTTP 200 and zero accounts |
+| Browser smoke suite | Mobile message composer stays fully visible at 320 × 568 | Failed after 90 assertions passed. The composer extended below the viewport. Later checks did not execute. |
 
-The browser run used Edge with fictional records and an isolated database. The [listing screenshot](screenshots/create-listing.png) comes from that run.
+The [PowerShell integration suite](../tests/integration.ps1) writes and cleans up test records. Run it only against a disposable TREVORA database. Set the demo variables in [.env.example](../.env.example) on both the PHP server and the test process. Match `MYSQL_TCP_PORT` for the cleanup client to the server's test database port. The [browser smoke script](../tests/browser_smoke.mjs) expects the project at the server root and an Edge installation. The test database and logs stay outside the repository.

@@ -1,33 +1,31 @@
 # TREVORA
 
-TREVORA is an academic web platform for university communities. Students, companies and public members use a shared sign-in flow to discover and manage listings. A separate administrator workspace covers moderation, member status, notices, reports and support.
+TREVORA is an academic web platform for university communities. Students, companies and public members can use a common sign-in flow to discover and manage role-appropriate listings. An administrator interface handles content moderation and support.
+
+## Campus workflows
 
 | Area | Implemented workflows |
 | --- | --- |
-| Campus listings | Marketplace, student services, internships, accommodation, rides, gaming and clubs/events |
-| Member tools | Profiles, search, notifications, conversations and reviews |
-| Administration | Member management, moderation, opening notices, reports, support tickets and audit history |
+| Listings and discovery | Marketplace, student services, internships, accommodation, rides, gaming and clubs/events |
+| Account tools | Profiles, global search, notifications, conversations and reviews |
+| Administration | Member status, content moderation, opening notices, reports, support tickets and audit records |
 
-The frontend uses HTML, CSS and JavaScript. Shared PHP endpoints apply session, role, ownership and CSRF checks for protected operations. MySQL/MariaDB stores accounts, listings and activity. Uploaded images are stored on the local server.
+The browser interface uses HTML, CSS and JavaScript. The shared PHP entry point and JSON endpoints use sessions, CSRF validation and role or ownership checks for protected operations. MySQL/MariaDB stores accounts, listings and associated activity, with images stored in the local upload directories.
 
 ## My contribution
 
-I contributed frontend development and software testing as part of a five-person academic team. The complete application, including the backend and database, represents the team's collective work.
+I worked on frontend development and software testing in a five-person academic team. The full platform, backend and database reflect the team's work.
 
-## Run locally
+## Run this edition locally
 
-1. Install PHP 8.x with PDO MySQL, fileinfo and mbstring, plus MariaDB or MySQL. XAMPP includes Apache and MariaDB on Windows.
-2. Put the project under `htdocs/TREVORA` for XAMPP. Use a dedicated local database. See [.env.example](.env.example) for PHP environment variables, including database initialization and optional demo account settings.
-3. Open `http://localhost/TREVORA/` with Apache and the database running. Use only local demo accounts and data. Follow the [deployment notes](docs/documentation/DEPLOYMENT.md) before setting up a shared instance.
+1. Use PHP 8.x with `pdo_mysql`, `fileinfo` and `mbstring`, plus MariaDB or MySQL. XAMPP provides an Apache-based setup on Windows.
+2. Copy the project into `htdocs/TREVORA` and start Apache and MySQL. Use a dedicated local database. The [configuration example](.env.example) lists the environment variables supported by this edition.
+3. Open `http://localhost/TREVORA/` to load the shared sign-in page. The local bootstrap initializes the schema. Register a fictional student, company or public account through the UI.
+4. To seed a disposable test account for a specific role, set the corresponding `TREVORA_DEMO_*_PASSWORD` variable before launching PHP. The demo passwords are supplied locally. Leave the variables unset on any shared instance.
+5. Use Apache for any shared test instance so the included `.htaccess` rules for uploads and protected files are applied.
 
-## Architecture and evidence
+The [schema notes](docs/database-design/SCHEMA.md), [architecture](docs/documentation/ARCHITECTURE.md) and [request routing](docs/diagrams/ROUTING.md) describe the implementation. [Verification notes](docs/testing.md) identify the environment, checks and limitations.
 
-- [Platform diagram](docs/diagrams/PLATFORM.md)
-- [Architecture notes](docs/documentation/ARCHITECTURE.md)
-- [Request and compatibility routes](docs/diagrams/ROUTING.md)
-- [Database schema notes](docs/database-design/SCHEMA.md)
-- [Verification by source snapshot](docs/testing.md)
+<img src="docs/screenshots/create-listing.png" width="320" alt="TREVORA mobile listing form in dark mode">
 
-The screenshot shows a mobile listing form from the supplied academic snapshot.
-
-<img src="docs/screenshots/create-listing.png" width="320" alt="TREVORA create listing form in dark mode">
+This source snapshot is an academic demo. Before hosting it publicly, review upload restrictions and deployment settings.
