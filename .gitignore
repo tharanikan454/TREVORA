@@ -3,5 +3,9 @@
 *.log
 /.env*
 !/.env.example
+*.local.php
+*.dump
+*.bak
+.idea/
 .DS_Store
 Thumbs.db
