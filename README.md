@@ -27,6 +27,7 @@ I contributed frontend development and software testing as part of a five-person
 - [Request and compatibility routes](docs/diagrams/ROUTING.md)
 - [Database schema notes](docs/database-design/SCHEMA.md)
 - [Verification by source snapshot](docs/testing.md)
+- [Academic source snapshot](https://github.com/tharanikan454/TREVORA/tree/academic-snapshot) with local setup and opt-in demo accounts
 
 The screenshot shows a mobile listing form from the supplied academic snapshot.
 
