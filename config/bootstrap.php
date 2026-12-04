@@ -344,10 +344,10 @@ function bootstrap_schema(PDO $pdo): void
 
     // Demo accounts require an explicit password from the local PHP environment.
     $accessAccounts = [
-        ['student', 'TREVORA Student', 'tstudent@gmail.com'],
-        ['company', 'TREVORA Company', 'tcompany@gmail.com'],
-        ['public', 'TREVORA Public', 'tpublic@gmail.com'],
-        ['admin', 'TREVORA Administrator', 'trevora@gmail.com'],
+        ['student', 'TREVORA Student', 'tstudent@example.test'],
+        ['company', 'TREVORA Company', 'tcompany@example.test'],
+        ['public', 'TREVORA Public', 'tpublic@example.test'],
+        ['admin', 'TREVORA Administrator', 'trevora@example.test'],
     ];
     $find = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
     $insert = $pdo->prepare('INSERT IGNORE INTO users (role, full_name, email, password_hash, profile_json, status) VALUES (?, ?, ?, ?, ?, \'active\')');

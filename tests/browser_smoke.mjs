@@ -113,7 +113,7 @@ async function passNoticeIfNeeded() {
 }
 
 async function login(email, password) {
-  const expectedRole = email === 'trevora@gmail.com' ? 'admin' : email.startsWith('tcompany') ? 'company' : email.startsWith('tpublic') ? 'public' : 'student';
+  const expectedRole = email === 'trevora@example.test' ? 'admin' : email.startsWith('tcompany') ? 'company' : email.startsWith('tpublic') ? 'public' : 'student';
   await evaluate(`(() => {
     const set=(selector,value)=>{const input=document.querySelector(selector);input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));};
     set('#authEmail',${JSON.stringify(email)});
@@ -196,7 +196,7 @@ try {
   await Promise.all([send('Page.enable'), send('Runtime.enable'), send('Log.enable'), send('Network.enable')]);
   await navigate(`${baseUrl}/?page=admin-analytics&range=30&role=all`);
   await passNoticeIfNeeded();
-  await login('trevora@gmail.com',process.env.TREVORA_DEMO_ADMIN_PASSWORD);
+  await login('trevora@example.test',process.env.TREVORA_DEMO_ADMIN_PASSWORD);
   const adminOriginalTheme = await evaluate(`document.documentElement.dataset.theme`);
   await waitFor(`document.querySelector('.analytics-toolbar') && document.querySelectorAll('.analytics-kpi').length === 6`, 18000, 'advanced analytics dashboard');
   const analyticsState = await evaluate(`({
@@ -339,7 +339,7 @@ try {
 
   await evaluate(`document.querySelector('[data-action="logout"]').click()`);
   await waitFor(`!document.querySelector('#authScreen').classList.contains('hidden')`, 12000, 'company sign-in after admin logout');
-  await login('tcompany@gmail.com',process.env.TREVORA_DEMO_COMPANY_PASSWORD);
+  await login('tcompany@example.test',process.env.TREVORA_DEMO_COMPANY_PASSWORD);
   fixtureListingId = Number(await evaluate(`(async()=>{
     const response=await fetch('api/listings.php',{method:'POST',credentials:'same-origin',headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-Token':document.querySelector('meta[name="csrf-token"]').content},body:JSON.stringify({module:'internships',category:'Technology',title:${JSON.stringify(fixtureTitle)},description:'Temporary browser verification listing for owner contact and accessibility checks.',price:'QA only',location:'Colombo QA meeting area',image:'',assetId:0})});
     const payload=await response.json();
@@ -349,7 +349,7 @@ try {
   assert(fixtureListingId > 0, 'Browser creates an isolated temporary owner-contact fixture on the clean database');
   await evaluate(`document.querySelector('[data-action="logout"]').click()`);
   await waitFor(`!document.querySelector('#authScreen').classList.contains('hidden')`, 12000, 'student sign-in after company fixture');
-  await login('tstudent@gmail.com',process.env.TREVORA_DEMO_STUDENT_PASSWORD);
+  await login('tstudent@example.test',process.env.TREVORA_DEMO_STUDENT_PASSWORD);
   const studentOriginalTheme = await evaluate(`document.documentElement.dataset.theme`);
   await waitFor(`document.querySelector('.home-hero')`, 12000, 'student home');
   assert((await evaluate(`document.querySelector('.home-hero p')?.textContent.trim()`)) === 'All campuses. One platform to connect, share, and grow.', 'Home hero uses the exact requested caption');

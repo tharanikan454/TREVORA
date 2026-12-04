@@ -95,9 +95,9 @@ try {
     Assert-That ($register.Status -eq 201 -and $register.Data.user.role -eq 'student') 'Temporary Student account registered'
     $student = [pscustomobject]@{ Session=$anonymous; Csrf=[string]$register.Data.csrf; User=$register.Data.user }
 
-    $company = New-Login 'tcompany@gmail.com' $env:TREVORA_DEMO_COMPANY_PASSWORD
-    $public = New-Login 'tpublic@gmail.com' $env:TREVORA_DEMO_PUBLIC_PASSWORD
-    $admin = New-Login 'trevora@gmail.com' $env:TREVORA_DEMO_ADMIN_PASSWORD 'admin_login'
+    $company = New-Login 'tcompany@example.test' $env:TREVORA_DEMO_COMPANY_PASSWORD
+    $public = New-Login 'tpublic@example.test' $env:TREVORA_DEMO_PUBLIC_PASSWORD
+    $admin = New-Login 'trevora@example.test' $env:TREVORA_DEMO_ADMIN_PASSWORD 'admin_login'
 
     $studentListing = New-Listing $student 'roommates' 'Looking for room' "$qaPrefix Student Roommate"
     $companyListing = New-Listing $company 'internships' 'Technology' "$qaPrefix Company Internship"
@@ -305,7 +305,7 @@ try {
 finally {
     if ($noticeId -gt 0) {
         try {
-            $cleanupAdmin = New-Login 'trevora@gmail.com' $env:TREVORA_DEMO_ADMIN_PASSWORD 'admin_login'
+            $cleanupAdmin = New-Login 'trevora@example.test' $env:TREVORA_DEMO_ADMIN_PASSWORD 'admin_login'
             $null = Invoke-Json $cleanupAdmin.Session 'POST' 'api/admin.php' @{ action='notice_delete'; id=$noticeId; reason='Automated QA emergency cleanup' } $cleanupAdmin.Csrf
         } catch {}
     }
